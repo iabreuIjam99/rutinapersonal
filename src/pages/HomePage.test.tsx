@@ -5,6 +5,7 @@ import { SessionContext, type SessionContextValue } from '../services/SessionPro
 import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { getPhase } from '../engine/phase'
+import type { ActiveSession } from '../engine/sessionReducer'
 import HomePage from './HomePage'
 
 vi.mock('../services/sessionService', () => ({
@@ -19,6 +20,7 @@ const mockStart = vi.fn()
 
 const providerValue = {
   session: null,
+  finalizeStatus: 'idle',
   start: mockStart,
   completeSet: vi.fn(),
   skipRest: vi.fn(),
@@ -27,10 +29,10 @@ const providerValue = {
   reset: vi.fn(),
 } as SessionContextValue
 
-function renderHome() {
+function renderHome(overrides: Partial<SessionContextValue> = {}) {
   return render(
     <MemoryRouter initialEntries={['/']}>
-      <SessionContext.Provider value={providerValue}>
+      <SessionContext.Provider value={{ ...providerValue, ...overrides }}>
         <Routes>
           <Route path="/session" element={<SessionProbe />} />
           <Route path="/" element={<HomePage />} />
@@ -67,8 +69,21 @@ const dashboardData: DashboardData = {
   lastSession: null,
 }
 
+const activeSession: ActiveSession = {
+  sessionId: 'sess-live',
+  phaseId: 'adaptacion',
+  plan: dashboardData.todayPlan,
+  cursor: 3,
+  status: 'active',
+  startedAt: Date.now() - 60_000,
+  finishedAt: null,
+  restEndsAt: null,
+  completed: [],
+}
+
 beforeEach(() => {
-  mockStart.mockClear()
+  mockStart.mockReset()
+  mockStart.mockResolvedValue(undefined)
   vi.mocked(loadDashboard).mockClear()
 })
 
@@ -137,5 +152,39 @@ describe('HomePage', () => {
     await waitFor(() => {
       expect(vi.mocked(loadDashboard)).toHaveBeenCalledTimes(2)
     })
+  })
+
+  test('con una sesión viva ofrece continuar en lugar de empezar', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome({ session: activeSession })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /continuar rutina/i })).toBeInTheDocument()
+    })
+    expect(screen.queryByRole('button', { name: /empezar rutina/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /continuar rutina/i }))
+
+    expect(mockStart).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
+    })
+  })
+
+  test('si start falla muestra un aviso y no navega', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    mockStart.mockRejectedValueOnce(new Error('quota'))
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /empezar rutina/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('No pudimos iniciar la sesión')).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('session-probe')).not.toBeInTheDocument()
   })
 })

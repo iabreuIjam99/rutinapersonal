@@ -17,7 +17,6 @@ import {
   listRecentSessions,
   listCompletedDates,
   countCompletedByPhase,
-  abandonOpenSessions,
 } from '../db/sessions.repo';
 
 export interface DashboardData {
@@ -86,9 +85,7 @@ export async function abandonSession(session: ActiveSession, now = Date.now()): 
 }
 
 export async function loadDashboard(now = Date.now()): Promise<DashboardData> {
-  // First abandon any open sessions before counting
-  await abandonOpenSessions(now);
-
+  // Open sessions are abandoned once at app start (SessionProvider), not on every read
   const completedCount = await countCompletedSessions();
   const progress = getPhaseProgress(completedCount);
   const completedByPhase = await countCompletedByPhase();

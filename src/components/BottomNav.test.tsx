@@ -20,4 +20,17 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: /hoy/i })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: /progreso/i })).not.toHaveAttribute('aria-current')
   })
+
+  test('la barra queda anclada al borde inferior y respeta el safe-area', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <BottomNav />
+      </MemoryRouter>
+    )
+
+    const nav = screen.getByRole('navigation')
+    expect(nav).toHaveClass('fixed')
+    expect(nav).toHaveClass('bottom-0')
+    expect(nav).toHaveClass('pb-[calc(0.5rem+env(safe-area-inset-bottom))]')
+  })
 })

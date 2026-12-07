@@ -192,6 +192,25 @@ describe('MorningForge v1 - Session Service', () => {
       expect(dashboard.todayPlan).toHaveLength(13)
       expect(dashboard.lastSession).toBeNull()
     })
+
+    it('no abandona una sesión abierta: el abandono ocurre solo al arrancar la app', async () => {
+      await addSession({
+        id: 'open',
+        date: '2026-12-07',
+        startedAt: Date.now(),
+        finishedAt: null,
+        phaseId: 'adaptacion',
+        status: 'active',
+        totalSets: 13,
+        completedSets: 0,
+        durationSeconds: 0,
+      })
+
+      await loadDashboard()
+
+      const saved = await db.sessions.get('open')
+      expect(saved!.status).toBe('active')
+    })
   })
 
   describe('loadHistory', () => {

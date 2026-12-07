@@ -10,10 +10,11 @@ import { useSession } from '../services/SessionProvider'
 import type { DashboardData } from '../services/sessionService'
 
 export default function HomePage() {
-  const { start } = useSession()
+  const { session, start } = useSession()
   const navigate = useNavigate()
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [data, setData] = useState<DashboardData | null>(null)
+  const [startError, setStartError] = useState(false)
 
   const load = async (): Promise<void> => {
     setStatus('loading')
@@ -36,8 +37,19 @@ export default function HomePage() {
     }
   }, [])
 
+  const hasLiveSession = session != null && session.status !== 'finished'
+
   const onStart = async (): Promise<void> => {
-    await start()
+    setStartError(false)
+    try {
+      await start()
+      navigate('/session')
+    } catch {
+      setStartError(true)
+    }
+  }
+
+  const onContinue = (): void => {
     navigate('/session')
   }
 
@@ -94,9 +106,21 @@ export default function HomePage() {
         </span>
       </div>
 
-      <BigButton size="xl" fullWidth onClick={onStart}>
-        Empezar rutina
-      </BigButton>
+      {startError && (
+        <p role="alert" className="text-ember-400 text-sm font-semibold">
+          No pudimos iniciar la sesión
+        </p>
+      )}
+
+      {hasLiveSession ? (
+        <BigButton size="xl" fullWidth onClick={onContinue}>
+          Continuar rutina
+        </BigButton>
+      ) : (
+        <BigButton size="xl" fullWidth onClick={onStart}>
+          Empezar rutina
+        </BigButton>
+      )}
     </div>
   )
 }

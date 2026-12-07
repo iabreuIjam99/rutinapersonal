@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { SessionProvider, useSession } from './SessionProvider'
 import { startSession, recordSet, finalizeSession, abandonSession } from './sessionService'
+import { hapticRestEnd } from './deviceFeedback'
 import { PHASES } from '../data/routine'
 import { buildSessionPlan } from '../engine/session'
 import type { PlanEntry } from '../engine/session'
@@ -19,10 +20,18 @@ vi.mock('../db/sessions.repo', () => ({
   abandonOpenSessions: vi.fn().mockResolvedValue(0),
 }))
 
+vi.mock('./deviceFeedback', () => ({
+  hapticTap: vi.fn(),
+  hapticRestEnd: vi.fn(),
+  requestWakeLock: vi.fn().mockResolvedValue(null),
+  releaseWakeLock: vi.fn().mockResolvedValue(undefined),
+}))
+
 const mockedStart = vi.mocked(startSession)
 const mockedRecordSet = vi.mocked(recordSet)
 const mockedFinalize = vi.mocked(finalizeSession)
 const mockedAbandon = vi.mocked(abandonSession)
+const mockedHapticRestEnd = vi.mocked(hapticRestEnd)
 
 const fullPlan = buildSessionPlan(PHASES[0]!)
 
@@ -41,12 +50,13 @@ function record(plan: PlanEntry[]): SessionRecord {
 }
 
 function Probe() {
-  const { session, start, completeSet, skipRest, finalize, discard } = useSession()
+  const { session, finalizeStatus, start, completeSet, skipRest, finalize, discard } = useSession()
   return (
     <div>
       <span data-testid="status">{session?.status ?? 'none'}</span>
       <span data-testid="cursor">{session?.cursor ?? -1}</span>
       <span data-testid="sets">{session?.completed.length ?? 0}</span>
+      <span data-testid="finalize-status">{finalizeStatus}</span>
       <button onClick={() => void start()}>start</button>
       <button onClick={() => void completeSet()}>complete</button>
       <button onClick={() => skipRest()}>skip</button>
@@ -155,5 +165,106 @@ describe('SessionProvider', () => {
     fireEvent.click(screen.getByText('discard'))
     await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('none'))
     expect(mockedAbandon).toHaveBeenCalledTimes(1)
+  })
+
+  it('completeSet ignora un doble tap mientras la serie se está guardando', async () => {
+    let release!: () => void
+    mockedRecordSet.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        })
+    )
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+
+    fireEvent.click(screen.getByText('complete'))
+    fireEvent.click(screen.getByText('complete'))
+
+    expect(mockedRecordSet).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('resting'))
+    expect(mockedRecordSet).toHaveBeenCalledTimes(1)
+  })
+
+  it('start ignora un doble tap mientras se crea la sesión', async () => {
+    let release!: () => void
+    mockedStart.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ record: record(fullPlan), plan: fullPlan })
+        })
+    )
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start'))
+    fireEvent.click(screen.getByText('start'))
+
+    expect(mockedStart).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+    expect(mockedStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('el descanso que termina solo dispara hapticRestEnd una vez', async () => {
+    vi.useFakeTimers()
+    try {
+      render(<Probe />, { wrapper })
+      fireEvent.click(screen.getByText('start'))
+      await act(async () => {})
+      fireEvent.click(screen.getByText('complete'))
+      await act(async () => {})
+      expect(screen.getByTestId('status').textContent).toBe('resting')
+
+      await act(async () => {
+        vi.advanceTimersByTime(fullPlan[0]!.restAfterSeconds * 1000 + 1000)
+      })
+
+      expect(screen.getByTestId('status').textContent).toBe('active')
+      expect(mockedHapticRestEnd).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('saltar el descanso a mano no dispara hapticRestEnd', async () => {
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+    fireEvent.click(screen.getByText('complete'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('resting'))
+
+    fireEvent.click(screen.getByText('skip'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+    expect(mockedHapticRestEnd).not.toHaveBeenCalled()
+  })
+
+  it('un finalize fallido reporta error y permite reintentar', async () => {
+    const lastOnly: PlanEntry[] = [
+      { ...fullPlan[0]!, isLastOfSession: true, restAfterSeconds: 0 },
+    ]
+    mockedStart.mockResolvedValue({ record: record(lastOnly), plan: lastOnly })
+    mockedFinalize.mockRejectedValueOnce(new Error('quota'))
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+    fireEvent.click(screen.getByText('complete'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('finished'))
+
+    fireEvent.click(screen.getByText('finalize'))
+    await waitFor(() => expect(screen.getByTestId('finalize-status').textContent).toBe('error'))
+
+    fireEvent.click(screen.getByText('finalize'))
+    await waitFor(() => expect(screen.getByTestId('finalize-status').textContent).toBe('saved'))
+    expect(mockedFinalize).toHaveBeenCalledTimes(2)
   })
 })

@@ -51,6 +51,7 @@ function buildSession(overrides: Partial<ActiveSession> = {}): ActiveSession {
 function makeContext(overrides: Partial<SessionContextValue> = {}): SessionContextValue {
   return {
     session: null,
+    finalizeStatus: 'idle',
     start: vi.fn().mockResolvedValue(undefined),
     completeSet: vi.fn().mockResolvedValue(undefined),
     skipRest: vi.fn(),
@@ -122,5 +123,24 @@ describe('SessionPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abandonar sesión' }))
     expect(discard).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByTestId('route-home')).toBeInTheDocument())
+  })
+
+  test('la pantalla respeta los safe-area insets', () => {
+    renderSession(makeContext({ session: buildSession() }))
+    const screenEl = screen.getByTestId('session-screen')
+    expect(screenEl).toHaveClass('min-h-dvh')
+    expect(screenEl).toHaveClass('pt-[calc(1.5rem+env(safe-area-inset-top))]')
+    expect(screenEl).toHaveClass('pb-[calc(1.5rem+env(safe-area-inset-bottom))]')
+  })
+
+  test('si guardar la serie falla muestra un aviso y no avanza', async () => {
+    const completeSet = vi.fn().mockRejectedValue(new Error('quota'))
+    renderSession(makeContext({ session: buildSession(), completeSet }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Serie completada' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('No pudimos guardar la serie')
+    )
   })
 })

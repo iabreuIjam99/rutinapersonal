@@ -8,7 +8,7 @@ import { PHASES } from '../data/routine'
 import { BigButton } from '../components/ui/BigButton'
 
 export function SummaryPage() {
-  const { session, finalize, reset } = useSession()
+  const { session, finalizeStatus, finalize, reset } = useSession()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -21,9 +21,13 @@ export function SummaryPage() {
 
   const durationSeconds = Math.round(((session.finishedAt ?? Date.now()) - session.startedAt) / 1000)
   const phase = PHASES.find((p) => p.id === session.phaseId)!
+  const saveFailed = finalizeStatus === 'error'
 
   return (
-    <div className="flex flex-col items-center gap-5 p-6">
+    <div
+      data-testid="summary-screen"
+      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink-950 px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+    >
       <div className="rounded-full bg-mint-500/10 p-3">
         <CheckCircle2 className="h-12 w-12 text-mint-500" aria-hidden="true" />
       </div>
@@ -42,10 +46,27 @@ export function SummaryPage() {
           <span className="text-ink-50 text-lg font-bold">{phase.label}</span>
         </div>
       </div>
-      <BigButton size="xl" fullWidth onClick={() => {
-        reset()
-        navigate('/')
-      }}>
+
+      {saveFailed && (
+        <div className="w-full max-w-xs space-y-3 text-center">
+          <p role="alert" className="text-ember-400 text-sm font-semibold">
+            No pudimos guardar la sesión
+          </p>
+          <BigButton variant="secondary" size="lg" fullWidth onClick={() => void finalize()}>
+            Reintentar guardado
+          </BigButton>
+        </div>
+      )}
+
+      <BigButton
+        size="xl"
+        fullWidth
+        disabled={saveFailed}
+        onClick={() => {
+          reset()
+          navigate('/')
+        }}
+      >
         Volver al inicio
       </BigButton>
     </div>

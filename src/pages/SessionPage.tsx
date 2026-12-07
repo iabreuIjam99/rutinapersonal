@@ -4,7 +4,7 @@ import { currentEntry } from '../engine/sessionReducer'
 import { formatTarget } from '../engine/format'
 import { EXERCISES } from '../data/routine'
 import { useSession } from '../services/SessionProvider'
-import { hapticTap, hapticRestEnd, requestWakeLock, releaseWakeLock } from '../services/deviceFeedback'
+import { hapticTap, requestWakeLock, releaseWakeLock } from '../services/deviceFeedback'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { RestOverlay } from '../components/RestOverlay'
@@ -21,8 +21,8 @@ export function SessionPage() {
   const { session, completeSet, skipRest, discard } = useSession()
   const navigate = useNavigate()
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
-  const restEndedRef = useRef(false)
   const [exitOpen, setExitOpen] = useState(false)
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
     requestWakeLock().then((sentinel) => {
@@ -33,19 +33,6 @@ export function SessionPage() {
       wakeLockRef.current = null
     }
   }, [])
-
-  useEffect(() => {
-    const restEndsAt = session?.restEndsAt ?? null
-    const resting = session?.status === 'resting' && restEndsAt != null
-    const reached = resting && restEndsAt != null && Date.now() >= restEndsAt
-    if (reached && !restEndedRef.current) {
-      restEndedRef.current = true
-      hapticRestEnd()
-    }
-    if (!resting) {
-      restEndedRef.current = false
-    }
-  }, [session?.status, session?.restEndsAt])
 
   if (!session) {
     return <Navigate to="/" replace />
@@ -66,8 +53,13 @@ export function SessionPage() {
   const isResting = session.status === 'resting'
 
   const handleCompleteSet = async (): Promise<void> => {
-    await completeSet()
-    hapticTap()
+    setSaveError(false)
+    try {
+      await completeSet()
+      hapticTap()
+    } catch {
+      setSaveError(true)
+    }
   }
 
   const handleExit = (): void => {
@@ -80,7 +72,10 @@ export function SessionPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-ink-950 p-6 text-white">
+    <div
+      data-testid="session-screen"
+      className="min-h-dvh bg-ink-950 px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-white"
+    >
       {isResting ? (
         <RestOverlay session={session} onSkip={skipRest} />
       ) : (
@@ -111,6 +106,11 @@ export function SessionPage() {
             </div>
           </div>
           <div className="mt-10 w-full">
+            {saveError && (
+              <p role="alert" className="mb-3 text-center text-sm font-semibold text-ember-400">
+                No pudimos guardar la serie. Inténtalo de nuevo.
+              </p>
+            )}
             <BigButton size="xl" onClick={handleCompleteSet}>
               Serie completada
             </BigButton>

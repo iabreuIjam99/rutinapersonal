@@ -38,11 +38,12 @@ const finishedSession: ActiveSession = {
   ],
 }
 
-function renderPage(session: ActiveSession | null) {
+function renderPage(session: ActiveSession | null, finalizeStatus: SessionContextValue['finalizeStatus'] = 'idle') {
   const finalize = vi.fn()
   const reset = vi.fn()
   const providerValue = {
     session,
+    finalizeStatus,
     start: vi.fn(),
     completeSet: vi.fn(),
     skipRest: vi.fn(),
@@ -91,5 +92,15 @@ describe('SummaryPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('home-probe')).toHaveTextContent('HOY')
     })
+  })
+
+  test('si el guardado falla avisa, permite reintentar y bloquea la salida', () => {
+    const { finalize } = renderPage(finishedSession, 'error')
+
+    expect(screen.getByText('No pudimos guardar la sesión')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver al inicio' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar guardado' }))
+    expect(finalize).toHaveBeenCalledTimes(2)
   })
 })

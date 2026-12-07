@@ -1,11 +1,14 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ActiveSession, SessionAction } from '../engine/sessionReducer'
 
 import { startSession, recordSet, finalizeSession, abandonSession } from './sessionService'
 import { abandonOpenSessions } from '../db/sessions.repo'
+import { hapticRestEnd } from './deviceFeedback'
 
 import { sessionReducer } from '../engine/sessionReducer'
+
+export type FinalizeStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 export const SessionContext = createContext<SessionContextValue | null>(null)
 
@@ -19,6 +22,7 @@ export function useSession(): SessionContextValue {
 
 export interface SessionContextValue {
   session: ActiveSession | null
+  finalizeStatus: FinalizeStatus
   start(): Promise<void>
   completeSet(): Promise<void>
   skipRest(): void
@@ -33,75 +37,117 @@ function apply(state: ActiveSession | null, action: SessionAction): ActiveSessio
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<ActiveSession | null>(null)
+  const [finalizeStatus, setFinalizeStatus] = useState<FinalizeStatus>('idle')
+  // The ref mirrors the state so the interval and the async actions never read
+  // a stale closure. Every write goes through commit().
+  const sessionRef = useRef<ActiveSession | null>(null)
   const finalizedRef = useRef(false)
+  const startingRef = useRef(false)
+  const completingRef = useRef(false)
 
-  // On mount: abandon any open sessions
+  const commit = useCallback((next: ActiveSession | null): void => {
+    sessionRef.current = next
+    setSession(next)
+  }, [])
+
+  // On mount: abandon any session left open by a previous app run
   useEffect(() => {
     abandonOpenSessions(Date.now()).catch(() => {})
   }, [])
 
-  // TICK only advances a resting session; a null session is a no-op
+  // TICK only advances a resting session. A natural rest end is the only place
+  // that fires the "rest finished" haptic (a manual skip is self-evident).
   useEffect(() => {
     const id = setInterval(() => {
-      setSession((prev) => (prev == null ? null : apply(prev, { type: 'TICK', now: Date.now() })))
+      const current = sessionRef.current
+      if (current == null || current.status !== 'resting') {
+        return
+      }
+      const next = apply(current, { type: 'TICK', now: Date.now() })
+      if (next == null || next === current) {
+        return
+      }
+      commit(next)
+      if (next.status !== 'resting') {
+        hapticRestEnd()
+      }
     }, 250)
 
     return () => clearInterval(id)
-  }, [])
+  }, [commit])
 
-  const start = async (): Promise<void> => {
-    // Reset finalized ref so finalize can run again
-    finalizedRef.current = false
-
-    const { record, plan } = await startSession(Date.now())
-
-    const initialSession: ActiveSession = {
-      sessionId: record.id,
-      phaseId: record.phaseId,
-      plan,
-      cursor: 0,
-      status: 'active',
-      startedAt: record.startedAt,
-      finishedAt: null,
-      restEndsAt: null,
-      completed: [],
+  const start = useCallback(async (): Promise<void> => {
+    if (startingRef.current) {
+      return
     }
+    startingRef.current = true
+    try {
+      finalizedRef.current = false
+      setFinalizeStatus('idle')
 
-    setSession(initialSession)
-  }
+      const { record, plan } = await startSession(Date.now())
 
-  const completeSet = async (): Promise<void> => {
-    if (session == null || session.status !== 'active') {
+      commit({
+        sessionId: record.id,
+        phaseId: record.phaseId,
+        plan,
+        cursor: 0,
+        status: 'active',
+        startedAt: record.startedAt,
+        finishedAt: null,
+        restEndsAt: null,
+        completed: [],
+      })
+    } finally {
+      startingRef.current = false
+    }
+  }, [commit])
+
+  const completeSet = useCallback(async (): Promise<void> => {
+    // Ignore taps while the previous set is still being written
+    if (completingRef.current) {
       return
     }
 
-    const now = Date.now()
-    const entry = session.plan[session.cursor]
+    const current = sessionRef.current
+    if (current == null || current.status !== 'active') {
+      return
+    }
+
+    const entry = current.plan[current.cursor]
     if (!entry) {
       return
     }
 
-    const newSession = apply(session, { type: 'COMPLETE_SET', now })
-
-    if (newSession !== session) {
-      // Persist the newly completed entry
-      await recordSet(session.sessionId, entry, now)
-      setSession(newSession)
+    completingRef.current = true
+    try {
+      const now = Date.now()
+      const next = apply(current, { type: 'COMPLETE_SET', now })
+      if (next === current) {
+        return
+      }
+      // Persist first: if the write fails, the cursor stays put and the user can retry
+      await recordSet(current.sessionId, entry, now)
+      commit(next)
+    } finally {
+      completingRef.current = false
     }
-  }
+  }, [commit])
 
-  const skipRest = (): void => {
-    if (session == null) {
+  const skipRest = useCallback((): void => {
+    const current = sessionRef.current
+    if (current == null) {
       return
     }
-    const newSession = apply(session, { type: 'SKIP_REST', now: Date.now() })
-    if (newSession !== session) {
-      setSession(newSession)
+    const next = apply(current, { type: 'SKIP_REST', now: Date.now() })
+    if (next !== current) {
+      commit(next)
     }
-  }
+  }, [commit])
 
-  const finalize = async (): Promise<void> => {
-    if (session == null || session.status !== 'finished') {
+  const finalize = useCallback(async (): Promise<void> => {
+    const current = sessionRef.current
+    if (current == null || current.status !== 'finished') {
       return
     }
 
@@ -110,24 +156,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return
     }
     finalizedRef.current = true
+    setFinalizeStatus('saving')
 
-    await finalizeSession(session)
-  }
+    try {
+      await finalizeSession(current)
+      setFinalizeStatus('saved')
+    } catch {
+      // Allow a retry: the record is still active in the database
+      finalizedRef.current = false
+      setFinalizeStatus('error')
+    }
+  }, [])
 
-  const discard = async (): Promise<void> => {
-    if (session != null) {
-      await abandonSession(session)
+  const reset = useCallback((): void => {
+    finalizedRef.current = false
+    setFinalizeStatus('idle')
+    commit(null)
+  }, [commit])
+
+  const discard = useCallback(async (): Promise<void> => {
+    const current = sessionRef.current
+    if (current != null) {
+      await abandonSession(current)
     }
     reset()
-  }
-
-  const reset = (): void => {
-    setSession(null)
-    finalizedRef.current = false
-  }
+  }, [reset])
 
   return (
-    <SessionContext.Provider value={{ session, start, completeSet, skipRest, finalize, discard, reset }}>
+    <SessionContext.Provider
+      value={{ session, finalizeStatus, start, completeSet, skipRest, finalize, discard, reset }}
+    >
       {children}
     </SessionContext.Provider>
   )

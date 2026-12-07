@@ -16,7 +16,7 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 export function BottomNav() {
   return (
-    <nav className="flex flex-wrap gap-2 justify-center">
+    <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-md flex-wrap items-center justify-center gap-2 border-t border-ink-800 bg-ink-950/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon
         return (
