@@ -1,1 +1,33 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../src");
+
+@theme {
+  --color-ink-950: #08090b;
+  --color-ink-900: #0e1013;
+  --color-ink-800: #171a20;
+  --color-ink-700: #23272f;
+  --color-ink-600: #343a45;
+  --color-ink-400: #7c8494;
+  --color-ink-200: #c7ccd6;
+  --color-ink-50: #f4f5f7;
+  --color-ember-500: #f4551f;
+  --color-ember-600: #d9441a;
+  --color-ember-400: #ff7a45;
+  --color-mint-500: #2fd08a;
+  --radius-4xl: 2rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink-950 text-ink-50;
+  }
+  #root {
+    @apply min-h-dvh;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
