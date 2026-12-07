@@ -148,6 +148,18 @@ describe('SessionPage', () => {
     expect(screen.getByRole('button', { name: 'Serie completada' })).toBeInTheDocument()
   })
 
+  test('con el sheet abierto el contenido de la sesión queda inerte', () => {
+    renderSession(makeContext({ session: buildSession() }))
+
+    expect(screen.getByTestId('session-content')).not.toHaveAttribute('inert')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver técnica' }))
+    expect(screen.getByTestId('session-content')).toHaveAttribute('inert')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.getByTestId('session-content')).not.toHaveAttribute('inert')
+  })
+
   test('si guardar la serie falla muestra un aviso y no avanza', async () => {
     const completeSet = vi.fn().mockRejectedValue(new Error('quota'))
     renderSession(makeContext({ session: buildSession(), completeSet }))

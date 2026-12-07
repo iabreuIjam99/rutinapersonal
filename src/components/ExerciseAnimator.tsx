@@ -6,6 +6,33 @@ import { ExerciseSvg } from './ExerciseSvg'
 
 export const FRAME_MS = 850
 
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false
+}
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(prefersReducedMotion)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return
+    }
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = (): void => {
+      setReduced(query.matches)
+    }
+    update()
+    query.addEventListener('change', update)
+    return () => {
+      query.removeEventListener('change', update)
+    }
+  }, [])
+
+  return reduced
+}
+
 export function ExerciseAnimator({
   exerciseId,
   hint,
@@ -16,12 +43,13 @@ export function ExerciseAnimator({
   className?: string
 }) {
   const sources = useMemo(() => exercisePhotoSources(exerciseId), [exerciseId])
+  const reduced = useReducedMotion()
   const [active, setActive] = useState<0 | 1>(0)
   const [paused, setPaused] = useState(false)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (sources === null || failed || paused) {
+    if (sources === null || failed || paused || reduced) {
       return
     }
     const timer = setInterval(() => {
@@ -30,10 +58,10 @@ export function ExerciseAnimator({
     return () => {
       clearInterval(timer)
     }
-  }, [sources, failed, paused])
+  }, [sources, failed, paused, reduced])
 
   const showSvg = sources === null || failed
-  const showPause = sources !== null && !failed
+  const showPause = sources !== null && !failed && !reduced
 
   return (
     <div data-testid="exercise-animator" data-active={String(active)} className={className}>
@@ -54,7 +82,7 @@ export function ExerciseAnimator({
               aria-hidden="true"
               decoding="async"
               onError={() => setFailed(true)}
-              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-150 ${
+              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-150 motion-reduce:transition-none ${
                 active === index ? 'opacity-100' : 'opacity-0'
               }`}
             />

@@ -78,57 +78,61 @@ export function SessionPage() {
       data-testid="session-screen"
       className="min-h-dvh bg-ink-950 px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-white"
     >
-      {isResting ? (
-        <RestOverlay session={session} onSkip={skipRest} />
-      ) : (
-        <>
-          <ProgressBar value={session.cursor + 1} max={session.plan.length} />
-          <h2 className="mt-4 text-sm font-semibold text-ink-400">
-            Ejercicio {position} de {EXERCISE_COUNT} · Serie {entry.setNumber} de {entry.setsTotal}
-          </h2>
-          <div className="mt-8 flex items-center justify-center">
-            <div className="bg-ember-500/15 text-ember-400 rounded-full flex items-center justify-center w-24 h-24">
-              <ExerciseIcon exerciseId={entry.exerciseId} size={64} />
+      <div data-testid="session-content" inert={techOpen}>
+        {isResting ? (
+          <RestOverlay session={session} onSkip={skipRest} />
+        ) : (
+          <>
+            <ProgressBar value={session.cursor + 1} max={session.plan.length} />
+            <h2 className="mt-4 text-sm font-semibold text-ink-400">
+              Ejercicio {position} de {EXERCISE_COUNT} · Serie {entry.setNumber} de {entry.setsTotal}
+            </h2>
+            <div className="mt-8 flex items-center justify-center">
+              <div className="bg-ember-500/15 text-ember-400 rounded-full flex items-center justify-center w-24 h-24">
+                <ExerciseIcon exerciseId={entry.exerciseId} size={64} />
+              </div>
             </div>
-          </div>
-          <h1 className="mt-4 text-4xl font-black text-center">{name}</h1>
-          <div className="mt-2 text-6xl tabular-nums text-center text-ink-50">
-            {formatTarget(entry.target)}
-          </div>
-          {!techOpen && <p className="mt-2 text-center text-ink-400">{hint}</p>}
-          <div className="mt-8 flex flex-col items-center">
-            <span className="text-xs text-ink-500">Serie {entry.setNumber} de {entry.setsTotal}</span>
-            <div className="mt-2 flex gap-2">
-              {Array.from({ length: entry.setsTotal }, (_, index) => (
-                <div
-                  key={index}
-                  className={`w-3 h-3 rounded-full ${index < entry.setNumber - 1 ? 'bg-ember-500' : index === entry.setNumber - 1 ? 'ring-2 ring-ember-500' : 'bg-ink-700'}`}
-                />
-              ))}
+            <h1 className="mt-4 text-4xl font-black text-center">{name}</h1>
+            <div className="mt-2 text-6xl tabular-nums text-center text-ink-50">
+              {formatTarget(entry.target)}
             </div>
-          </div>
-          <div className="mt-10 w-full">
-            {saveError && (
-              <p role="alert" className="mb-3 text-center text-sm font-semibold text-ember-400">
-                No pudimos guardar la serie. Inténtalo de nuevo.
-              </p>
-            )}
-            <BigButton size="xl" onClick={handleCompleteSet}>
-              Serie completada
-            </BigButton>
-          </div>
-          <div className="mt-4 w-full">
-            <BigButton variant="ghost" size="lg" fullWidth onClick={() => setTechOpen(true)}>
-              Ver técnica
-            </BigButton>
-          </div>
-          <div className="mt-4 w-full">
-            <BigButton variant="ghost" size="lg" onClick={handleExit}>
-              Salir
-            </BigButton>
-          </div>
-        </>
-      )}
+            {!techOpen && <p className="mt-2 text-center text-ink-400">{hint}</p>}
+            <div className="mt-8 flex flex-col items-center">
+              <span className="text-xs text-ink-500">
+                Serie {entry.setNumber} de {entry.setsTotal}
+              </span>
+              <div className="mt-2 flex gap-2">
+                {Array.from({ length: entry.setsTotal }, (_, index) => (
+                  <div
+                    key={index}
+                    className={`w-3 h-3 rounded-full ${index < entry.setNumber - 1 ? 'bg-ember-500' : index === entry.setNumber - 1 ? 'ring-2 ring-ember-500' : 'bg-ink-700'}`}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="mt-10 w-full">
+              {saveError && (
+                <p role="alert" className="mb-3 text-center text-sm font-semibold text-ember-400">
+                  No pudimos guardar la serie. Inténtalo de nuevo.
+                </p>
+              )}
+              <BigButton size="xl" onClick={handleCompleteSet}>
+                Serie completada
+              </BigButton>
+            </div>
+            <div className="mt-4 w-full">
+              <BigButton variant="ghost" size="lg" fullWidth onClick={() => setTechOpen(true)}>
+                Ver técnica
+              </BigButton>
+            </div>
+            <div className="mt-4 w-full">
+              <BigButton variant="ghost" size="lg" onClick={handleExit}>
+                Salir
+              </BigButton>
+            </div>
+          </>
+        )}
+      </div>
       <ConfirmDialog
         open={exitOpen}
         title="¿Abandonar la sesión?"

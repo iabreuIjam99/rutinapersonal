@@ -32,4 +32,43 @@ describe('TechniqueSheet', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+
+  it('al abrir lleva el foco dentro del diálogo y lo devuelve al cerrar', () => {
+    const opener = document.createElement('button')
+    opener.textContent = 'abridor'
+    document.body.append(opener)
+    opener.focus()
+
+    const { rerender } = render(<TechniqueSheet {...props} open={false} />)
+    rerender(<TechniqueSheet {...props} />)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    rerender(<TechniqueSheet {...props} open={false} />)
+    expect(document.activeElement).toBe(opener)
+
+    opener.remove()
+  })
+
+  it('Tab no escapa del diálogo', () => {
+    render(<TechniqueSheet {...props} />)
+    const dialog = screen.getByRole('dialog')
+
+    fireEvent.keyDown(document, { key: 'Tab' })
+
+    expect(dialog.contains(document.activeElement)).toBe(true)
+  })
+
+  it('clic en el backdrop cierra y clic dentro no', () => {
+    const onClose = vi.fn()
+    render(<TechniqueSheet {...props} onClose={onClose} />)
+    const dialog = screen.getByRole('dialog')
+
+    fireEvent.click(screen.getByRole('heading', { name: props.name }))
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(dialog)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })

@@ -10,6 +10,7 @@ function renderAnimator(exerciseId: 'sentadilla-goblet' | 'calentamiento' = 'sen
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('ExerciseAnimator', () => {
@@ -79,6 +80,39 @@ describe('ExerciseAnimator', () => {
     vi.useFakeTimers()
     const { unmount } = renderAnimator()
     unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('en pausa o tras un fallo no queda ningún timer', () => {
+    vi.useFakeTimers()
+    renderAnimator()
+    expect(vi.getTimerCount()).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+    expect(vi.getTimerCount()).toBe(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reanudar' }))
+    expect(vi.getTimerCount()).toBe(1)
+
+    fireEvent.error(screen.getByTestId('exercise-frame-0'))
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('con prefers-reduced-motion no alterna ni ofrece pausa', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    )
+    renderAnimator()
+    const root = screen.getByTestId('exercise-animator')
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+
+    expect(root).toHaveAttribute('data-active', '0')
+    expect(screen.queryByRole('button', { name: /pausar|reanudar/i })).not.toBeInTheDocument()
     expect(vi.getTimerCount()).toBe(0)
   })
 })
