@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "assets:fetch": "node scripts/fetch-exercise-assets.mjs",
     "android:sync": "pnpm build && cap sync android"
   },
   "dependencies": {
