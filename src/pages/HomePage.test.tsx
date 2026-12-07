@@ -1,0 +1,141 @@
+import { describe, expect, test, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { SessionContext, type SessionContextValue } from '../services/SessionProvider'
+import { loadDashboard } from '../services/sessionService'
+import type { DashboardData } from '../services/sessionService'
+import { getPhase } from '../engine/phase'
+import HomePage from './HomePage'
+
+vi.mock('../services/sessionService', () => ({
+  loadDashboard: vi.fn(),
+}))
+
+function SessionProbe() {
+  return <div data-testid="session-probe">SESIÓN</div>
+}
+
+const mockStart = vi.fn()
+
+const providerValue = {
+  session: null,
+  start: mockStart,
+  completeSet: vi.fn(),
+  skipRest: vi.fn(),
+  finalize: vi.fn(),
+  discard: vi.fn(),
+  reset: vi.fn(),
+} as SessionContextValue
+
+function renderHome() {
+  return render(
+    <MemoryRouter initialEntries={['/']}>
+      <SessionContext.Provider value={providerValue}>
+        <Routes>
+          <Route path="/session" element={<SessionProbe />} />
+          <Route path="/" element={<HomePage />} />
+        </Routes>
+      </SessionContext.Provider>
+    </MemoryRouter>
+  )
+}
+
+const progress = {
+  phase: getPhase('adaptacion'),
+  sessionsInPhase: 0,
+  sessionsRequired: 8,
+  nextPhase: getPhase('progresion'),
+  sessionsToNextPhase: 8,
+}
+
+const dashboardData: DashboardData = {
+  completedSessions: 0,
+  progress,
+  completedByPhase: { adaptacion: 0, progresion: 0, intensidad: 0 },
+  streak: 0,
+  todayPlan: [
+    {
+      exerciseId: 'calentamiento',
+      setNumber: 1,
+      setsTotal: 1,
+      target: { kind: 'reps', sets: 1, reps: 10 },
+      restAfterSeconds: 0,
+      isLastOfSession: true,
+    },
+  ],
+  estimateSeconds: 600,
+  lastSession: null,
+}
+
+beforeEach(() => {
+  mockStart.mockClear()
+  vi.mocked(loadDashboard).mockClear()
+})
+
+describe('HomePage', () => {
+  test('muestra "Preparando tu rutina" mientras carga el dashboard', async () => {
+    let resolveDashboard!: (value: DashboardData) => void
+    vi.mocked(loadDashboard).mockReturnValue(
+      new Promise((resolve) => {
+        resolveDashboard = resolve
+      })
+    )
+
+    renderHome()
+
+    expect(screen.getByText('Preparando tu rutina')).toBeInTheDocument()
+    expect(mockStart).not.toHaveBeenCalled()
+
+    resolveDashboard(dashboardData)
+    await waitFor(() => {
+      expect(screen.getByText('Adaptación')).toBeInTheDocument()
+    })
+  })
+
+  test('con datos muestra fase, progreso, estimación y botón de empezar', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByText('Adaptación')).toBeInTheDocument()
+    })
+
+    expect(screen.getByText('Sesión 1 de 8')).toBeInTheDocument()
+    expect(screen.getByText(/≈ 10 min/)).toBeInTheDocument()
+    expect(screen.getByText(/1 series/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+  })
+
+  test('llama a start() y navega a /session al tocar empezar', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /empezar rutina/i }))
+
+    expect(mockStart).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
+    })
+  })
+
+  test('error muestra mensaje y el botón reintentar vuelve a cargar', async () => {
+    vi.mocked(loadDashboard).mockRejectedValue(new Error('fallo de lectura'))
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByText('No pudimos leer tus datos guardados')).toBeInTheDocument()
+    })
+
+    expect(vi.mocked(loadDashboard)).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: /reintentar/i }))
+
+    await waitFor(() => {
+      expect(vi.mocked(loadDashboard)).toHaveBeenCalledTimes(2)
+    })
+  })
+})

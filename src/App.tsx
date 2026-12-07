@@ -1,5 +1,27 @@
+import { HashRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { SessionProvider } from './services/SessionProvider'
+import { AppLayout } from './components/AppLayout'
+import HomePage from './pages/HomePage'
+import { SessionPage } from './pages/SessionPage'
+import { SummaryPage } from './pages/SummaryPage'
+import { HistoryPage } from './pages/HistoryPage'
+import { ProgressPage } from './pages/ProgressPage'
+
 export default function App() {
   return (
-    <main className="min-h-dvh bg-[#08090b] p-6 text-white">MorningForge</main>
+    <SessionProvider>
+      <HashRouter>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="progress" element={<ProgressPage />} />
+          </Route>
+          <Route path="session" element={<SessionPage />} />
+          <Route path="summary" element={<SummaryPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </HashRouter>
+    </SessionProvider>
   )
 }
