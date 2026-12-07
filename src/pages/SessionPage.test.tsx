@@ -1,0 +1,126 @@
+import { describe, expect, test, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { SessionContext } from '../services/SessionProvider'
+import type { SessionContextValue } from '../services/SessionProvider'
+import type { ActiveSession } from '../engine/sessionReducer'
+import { SessionPage } from './SessionPage'
+import { formatTarget } from '../engine/format'
+import { hapticTap } from '../services/deviceFeedback'
+
+vi.mock('../services/deviceFeedback', () => ({
+  hapticTap: vi.fn(),
+  hapticRestEnd: vi.fn(),
+  requestWakeLock: vi.fn().mockResolvedValue(null),
+  releaseWakeLock: vi.fn().mockResolvedValue(undefined),
+}))
+
+function buildSession(overrides: Partial<ActiveSession> = {}): ActiveSession {
+  const plan: ActiveSession['plan'] = [
+    {
+      exerciseId: 'calentamiento',
+      setNumber: 1,
+      setsTotal: 1,
+      target: { kind: 'reps', sets: 1, reps: 10 },
+      restAfterSeconds: 90,
+      isLastOfSession: false,
+    },
+    {
+      exerciseId: 'sentadilla-goblet',
+      setNumber: 1,
+      setsTotal: 2,
+      target: { kind: 'reps', sets: 2, reps: 8 },
+      restAfterSeconds: 90,
+      isLastOfSession: false,
+    },
+  ]
+  return {
+    sessionId: 'sess-1',
+    phaseId: 'adaptacion',
+    plan,
+    cursor: 0,
+    status: 'active',
+    startedAt: Date.now(),
+    finishedAt: null,
+    restEndsAt: null,
+    completed: [],
+    ...overrides,
+  }
+}
+
+function makeContext(overrides: Partial<SessionContextValue> = {}): SessionContextValue {
+  return {
+    session: null,
+    start: vi.fn().mockResolvedValue(undefined),
+    completeSet: vi.fn().mockResolvedValue(undefined),
+    skipRest: vi.fn(),
+    finalize: vi.fn().mockResolvedValue(undefined),
+    discard: vi.fn().mockResolvedValue(undefined),
+    reset: vi.fn(),
+    ...overrides,
+  }
+}
+
+function renderSession(contextValue: SessionContextValue) {
+  return render(
+    <SessionContext.Provider value={contextValue}>
+      <MemoryRouter initialEntries={['/session']}>
+        <Routes>
+          <Route path="/" element={<div data-testid="route-home">INICIO</div>} />
+          <Route path="/summary" element={<div data-testid="route-summary">RESUMEN</div>} />
+          <Route path="/session" element={<SessionPage />} />
+        </Routes>
+      </MemoryRouter>
+    </SessionContext.Provider>
+  )
+}
+
+describe('SessionPage', () => {
+  test('sin sesión redirige a "/"', () => {
+    renderSession(makeContext(null))
+    expect(screen.getByTestId('route-home')).toBeInTheDocument()
+    expect(screen.queryByTestId('route-summary')).not.toBeInTheDocument()
+  })
+
+  test('sesión finalizada redirige a "/summary"', () => {
+    renderSession(makeContext({ session: buildSession({ status: 'finished', finishedAt: Date.now() }) }))
+    expect(screen.getByTestId('route-summary')).toBeInTheDocument()
+  })
+
+  test('cursor 0 renderiza ejercicio, serie, objetivo y botón xl', () => {
+    renderSession(makeContext({ session: buildSession() }))
+    expect(screen.getByText('Calentamiento (hombros, cadera, rodillas)')).toBeInTheDocument()
+    expect(screen.getByText('Ejercicio 1 de 7 · Serie 1 de 1')).toBeInTheDocument()
+    expect(screen.getByText(formatTarget({ kind: 'reps', sets: 1, reps: 10 }))).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Serie completada' })
+    expect(button).toHaveClass('min-h-[88px]')
+  })
+
+  test('click en "Serie completada" llama completeSet y hapticTap', async () => {
+    const completeSet = vi.fn().mockResolvedValue(undefined)
+    renderSession(makeContext({ session: buildSession(), completeSet }))
+    fireEvent.click(screen.getByRole('button', { name: 'Serie completada' }))
+    expect(completeSet).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(hapticTap).toHaveBeenCalledTimes(1))
+  })
+
+  test('status resting muestra descanso, siguiente ejercicio y salta al hacer clic', () => {
+    const skipRest = vi.fn()
+    const session = buildSession({ status: 'resting', restEndsAt: Date.now() + 90000, cursor: 0 })
+    renderSession(makeContext({ session, skipRest }))
+    expect(screen.getByText('Descanso')).toBeInTheDocument()
+    expect(screen.getByText('Siguiente: Sentadilla Goblet (mancuerna/kettlebell)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar descanso' }))
+    expect(skipRest).toHaveBeenCalledTimes(1)
+  })
+
+  test('"Salir" abre el diálogo y abandonar llama discard y navega a "/"', async () => {
+    const discard = vi.fn().mockResolvedValue(undefined)
+    renderSession(makeContext({ session: buildSession(), discard }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Abandonar sesión' }))
+    expect(discard).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByTestId('route-home')).toBeInTheDocument())
+  })
+})
