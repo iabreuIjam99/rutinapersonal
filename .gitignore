@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*.local
+*.tsbuildinfo
+.DS_Store
+android/.gradle/
+android/app/build/
+android/local.properties
+ios/App/Pods/
+*.log
