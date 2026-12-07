@@ -133,6 +133,21 @@ describe('SessionPage', () => {
     expect(screenEl).toHaveClass('pb-[calc(1.5rem+env(safe-area-inset-bottom))]')
   })
 
+  test('"Ver técnica" abre el sheet sin tocar la sesión', async () => {
+    const completeSet = vi.fn().mockResolvedValue(undefined)
+    renderSession(makeContext({ session: buildSession(), completeSet }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver técnica' }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Movilidad de hombros, cadera y rodillas antes de cargar')).toBeInTheDocument()
+    expect(completeSet).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Serie completada' })).toBeInTheDocument()
+  })
+
   test('si guardar la serie falla muestra un aviso y no avanza', async () => {
     const completeSet = vi.fn().mockRejectedValue(new Error('quota'))
     renderSession(makeContext({ session: buildSession(), completeSet }))

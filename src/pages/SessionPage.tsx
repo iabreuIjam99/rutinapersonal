@@ -10,6 +10,7 @@ import { ProgressBar } from '../components/ui/ProgressBar'
 import { RestOverlay } from '../components/RestOverlay'
 import { ExerciseIcon } from '../components/ExerciseIcon'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { TechniqueSheet } from '../components/TechniqueSheet'
 
 const EXERCISE_COUNT = EXERCISES.length
 
@@ -22,6 +23,7 @@ export function SessionPage() {
   const navigate = useNavigate()
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
   const [exitOpen, setExitOpen] = useState(false)
+  const [techOpen, setTechOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function SessionPage() {
           <div className="mt-2 text-6xl tabular-nums text-center text-ink-50">
             {formatTarget(entry.target)}
           </div>
-          <p className="mt-2 text-center text-ink-400">{hint}</p>
+          {!techOpen && <p className="mt-2 text-center text-ink-400">{hint}</p>}
           <div className="mt-8 flex flex-col items-center">
             <span className="text-xs text-ink-500">Serie {entry.setNumber} de {entry.setsTotal}</span>
             <div className="mt-2 flex gap-2">
@@ -116,6 +118,11 @@ export function SessionPage() {
             </BigButton>
           </div>
           <div className="mt-4 w-full">
+            <BigButton variant="ghost" size="lg" fullWidth onClick={() => setTechOpen(true)}>
+              Ver técnica
+            </BigButton>
+          </div>
+          <div className="mt-4 w-full">
             <BigButton variant="ghost" size="lg" onClick={handleExit}>
               Salir
             </BigButton>
@@ -130,6 +137,13 @@ export function SessionPage() {
         cancelLabel="Seguir entrenando"
         onConfirm={handleConfirmExit}
         onCancel={() => setExitOpen(false)}
+      />
+      <TechniqueSheet
+        open={techOpen}
+        exerciseId={entry.exerciseId}
+        name={name}
+        hint={hint}
+        onClose={() => setTechOpen(false)}
       />
     </div>
   )
