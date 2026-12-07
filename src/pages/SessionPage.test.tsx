@@ -77,7 +77,7 @@ function renderSession(contextValue: SessionContextValue) {
 
 describe('SessionPage', () => {
   test('sin sesión redirige a "/"', () => {
-    renderSession(makeContext(null))
+    renderSession(makeContext())
     expect(screen.getByTestId('route-home')).toBeInTheDocument()
     expect(screen.queryByTestId('route-summary')).not.toBeInTheDocument()
   })

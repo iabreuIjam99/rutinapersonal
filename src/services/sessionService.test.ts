@@ -163,7 +163,7 @@ describe('MorningForge v1 - Session Service', () => {
       for (let i = 0; i < 8; i++) {
         await addSession({
           id: `s${i}`,
-          date: dates[i],
+          date: dates[i]!,
           startedAt: Date.now(),
           finishedAt: Date.now(),
           phaseId: 'adaptacion',

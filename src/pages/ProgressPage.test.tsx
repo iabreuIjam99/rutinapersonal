@@ -13,10 +13,10 @@ const mockedLoadDashboard = vi.mocked(loadDashboard)
 const dashboard: DashboardData = {
   completedSessions: 8,
   progress: {
-    phase: PHASES[1],
+    phase: PHASES[1]!,
     sessionsInPhase: 0,
     sessionsRequired: 8,
-    nextPhase: PHASES[2],
+    nextPhase: PHASES[2]!,
     sessionsToNextPhase: 8,
   },
   completedByPhase: { adaptacion: 8, progresion: 0, intensidad: 0 },

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 export type BigButtonVariant = 'primary' | 'secondary' | 'ghost'
 export type BigButtonSize = 'lg' | 'xl'
@@ -9,7 +9,7 @@ export interface BigButtonProps {
   fullWidth?: boolean
   disabled?: boolean
   type?: 'button' | 'submit'
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
   children: ReactNode
   'aria-label'?: string
 }

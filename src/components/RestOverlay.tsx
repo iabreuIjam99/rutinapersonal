@@ -17,15 +17,16 @@ export function RestOverlay({ session, onSkip }: { session: ActiveSession; onSki
   )
 
   useEffect(() => {
-    if (session.restEndsAt == null) {
+    const restEndsAt = session.restEndsAt
+    if (restEndsAt == null) {
       totalRef.current = null
       return undefined
     }
     if (totalRef.current === null) {
-      totalRef.current = Math.max(0, Math.ceil((session.restEndsAt - Date.now()) / 1000))
+      totalRef.current = Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000))
     }
     const intervalId = setInterval(() => {
-      setRemaining(() => Math.max(0, Math.ceil((session.restEndsAt - Date.now()) / 1000)))
+      setRemaining(() => Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000)))
     }, 250)
     return () => {
       clearInterval(intervalId)
