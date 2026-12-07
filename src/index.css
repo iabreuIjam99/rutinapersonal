@@ -31,3 +31,42 @@
     touch-action: manipulation;
   }
 }
+
+@keyframes mf-warmup-arm {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes mf-warmup-torso {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.mf-warmup-arm {
+  animation: mf-warmup-arm 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.mf-warmup-torso {
+  animation: mf-warmup-torso 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-warmup-arm,
+  .mf-warmup-torso {
+    animation: none;
+  }
+}
