@@ -273,7 +273,7 @@ obligatorio: la OTA no añade código nativo ni permisos.
 
 ```json
 {
-  "version": "0.4.0",
+  "version": "1.0.0",
   "url": "https://github.com/<owner>/<repo>/releases/latest/download/dist.zip"
 }
 ```
