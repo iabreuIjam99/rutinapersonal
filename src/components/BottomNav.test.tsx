@@ -4,20 +4,21 @@ import { MemoryRouter } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 
 describe('BottomNav', () => {
-  test('renderiza tres enlaces y marca el activo con aria-current="page"', () => {
+  test('renderiza cuatro enlaces y marca el activo con aria-current="page"', () => {
     render(
-      <MemoryRouter initialEntries={['/history']}>
+      <MemoryRouter initialEntries={['/programs']}>
         <BottomNav />
       </MemoryRouter>
     )
 
     const enlaces = screen.getAllByRole('link')
-    expect(enlaces).toHaveLength(3)
+    expect(enlaces).toHaveLength(4)
 
-    const activo = screen.getByRole('link', { name: /historial/i })
+    const activo = screen.getByRole('link', { name: /programas/i })
     expect(activo).toHaveAttribute('aria-current', 'page')
 
     expect(screen.getByRole('link', { name: /hoy/i })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: /historial/i })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: /progreso/i })).not.toHaveAttribute('aria-current')
   })
 

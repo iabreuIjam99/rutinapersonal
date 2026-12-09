@@ -15,6 +15,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<AppLayout />}>
             <Route index element={<HomePage />} />
+            <Route path="programs" element={<div>Programas</div>} />
+            <Route path="programs/:programId" element={<div>Detalle del programa</div>} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="profile" element={<ProfilePage />} />

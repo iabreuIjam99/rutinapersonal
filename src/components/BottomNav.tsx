@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, Home, TrendingUp } from 'lucide-react'
+import { CalendarDays, Home, Layers, TrendingUp } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 interface NavItem {
@@ -10,6 +10,7 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', label: 'Hoy', icon: Home },
+  { to: '/programs', label: 'Programas', icon: Layers },
   { to: '/history', label: 'Historial', icon: CalendarDays },
   { to: '/progress', label: 'Progreso', icon: TrendingUp },
 ]
