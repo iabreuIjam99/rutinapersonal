@@ -15,6 +15,7 @@ import type {
   ExerciseId,
   ExerciseTarget,
   BaseExerciseId,
+  ImpactLevel,
   MuscleId,
   PhaseId,
 } from './routine'
@@ -74,6 +75,7 @@ interface ExerciseInput {
   name: string
   hint: string
   primaryMuscle: MuscleId
+  impact: ImpactLevel
   secondaryMuscles?: readonly MuscleId[]
   equipmentOptions: readonly (readonly EquipmentId[])[]
   datasetId?: string
@@ -95,6 +97,7 @@ function exercise(input: ExerciseInput): ExerciseDefinition {
     primaryMuscle: input.primaryMuscle,
     secondaryMuscles: input.secondaryMuscles ?? [],
     equipmentOptions: input.equipmentOptions,
+    impact: input.impact,
     targetsByPhase,
     ...(input.datasetId ? { datasetId: input.datasetId } : {}),
     ...(input.builderEligible === false ? { builderEligible: false } : {}),
@@ -109,6 +112,7 @@ const band: readonly (readonly EquipmentId[])[] = [['band']]
 export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   exercise({
     id: 'calentamiento',
+    impact: 'low',
     name: 'Calentamiento (hombros, cadera, rodillas)',
     hint: 'Movilidad de hombros, cadera y rodillas antes de cargar',
     primaryMuscle: 'shoulders',
@@ -119,6 +123,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'sentadilla-goblet',
+    impact: 'low',
     name: 'Sentadilla Goblet (mancuerna/kettlebell)',
     hint: 'Peso frente al pecho, rodillas hacia fuera, baja hasta paralelo',
     primaryMuscle: 'quadriceps',
@@ -130,6 +135,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'remo-una-mano',
+    impact: 'low',
     name: 'Remo a una mano (por lado)',
     hint: 'Apoya una mano, tira del peso hacia la cadera sin rotar el torso',
     primaryMuscle: 'back',
@@ -141,6 +147,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'press-suelo',
+    impact: 'low',
     name: 'Press de suelo (mancuernas)',
     hint: 'Mancuernas sobre el pecho, codos a 45 grados, empuja sin arquear',
     primaryMuscle: 'chest',
@@ -152,6 +159,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'flexiones-tabla',
+    impact: 'moderate',
     name: 'Flexiones en tabla (rodillas/inclinadas)',
     hint: 'Cuerpo en línea, rodillas o manos elevadas si hace falta',
     primaryMuscle: 'chest',
@@ -163,6 +171,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'plancha-core',
+    impact: 'low',
     name: 'Plancha de core',
     hint: 'Codos bajo los hombros, cuerpo recto, contrae el abdomen',
     primaryMuscle: 'core',
@@ -173,6 +182,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'rueda-abdominal',
+    impact: 'moderate',
     name: 'Rueda abdominal (rango corto)',
     hint: 'Rango corto, rueda sin arquear la espalda, vuelve con el core',
     primaryMuscle: 'core',
@@ -185,6 +195,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
 
   exercise({
     id: 'flexion-inclinada',
+    impact: 'low',
     name: 'Flexión inclinada',
     hint: 'Apoya las manos en una silla o sofá estable; baja con control y mantén el cuerpo alineado.',
     primaryMuscle: 'chest',
@@ -195,6 +206,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'flexion-abierta',
+    impact: 'moderate',
     name: 'Flexión abierta',
     hint: 'Separa las manos algo más que los hombros y mantén el abdomen firme.',
     primaryMuscle: 'chest',
@@ -205,6 +217,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'remo-inclinado',
+    impact: 'moderate',
     name: 'Remo inclinado con mancuernas',
     hint: 'Inclina la cadera con espalda neutra y lleva los codos hacia atrás.',
     primaryMuscle: 'back',
@@ -215,6 +228,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'remo-kettlebell',
+    impact: 'moderate',
     name: 'Remo con kettlebell',
     hint: 'Apóyate en una silla estable; rema sin girar el tronco.',
     primaryMuscle: 'back',
@@ -225,6 +239,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'superman',
+    impact: 'low',
     name: 'Extensión de espalda tumbado',
     hint: 'Tumbado boca abajo, eleva suavemente brazos y piernas sin forzar la zona lumbar.',
     primaryMuscle: 'back',
@@ -235,6 +250,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'press-militar',
+    impact: 'moderate',
     name: 'Press militar de pie',
     hint: 'Empuja las mancuernas sobre la cabeza sin arquear la espalda.',
     primaryMuscle: 'shoulders',
@@ -245,6 +261,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'elevacion-lateral',
+    impact: 'low',
     name: 'Elevación lateral',
     hint: 'Eleva las mancuernas hasta la altura de los hombros con poco peso y control.',
     primaryMuscle: 'shoulders',
@@ -254,6 +271,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'elevacion-escapular',
+    impact: 'low',
     name: 'Elevación escapular',
     hint: 'Eleva las mancuernas en diagonal al frente, sin encoger los hombros.',
     primaryMuscle: 'shoulders',
@@ -263,6 +281,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'rotacion-externa',
+    impact: 'low',
     name: 'Rotación externa de hombro',
     hint: 'Tumbado de lado, rota el antebrazo hacia arriba con el codo pegado al cuerpo.',
     primaryMuscle: 'shoulders',
@@ -272,6 +291,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'apertura-banda',
+    impact: 'low',
     name: 'Apertura con banda',
     hint: 'Sujeta la banda al frente y sepárala manteniendo los hombros bajos.',
     primaryMuscle: 'shoulders',
@@ -282,6 +302,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'curl-biceps',
+    impact: 'low',
     name: 'Curl de bíceps',
     hint: 'Mantén los codos junto al torso y sube las mancuernas sin balancearte.',
     primaryMuscle: 'biceps',
@@ -291,6 +312,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'curl-martillo',
+    impact: 'low',
     name: 'Curl martillo',
     hint: 'Mantén las palmas enfrentadas y controla la bajada.',
     primaryMuscle: 'biceps',
@@ -300,6 +322,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'curl-alterno',
+    impact: 'low',
     name: 'Curl alterno',
     hint: 'Alterna los brazos y evita impulsar el cuerpo.',
     primaryMuscle: 'biceps',
@@ -309,6 +332,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'flexion-cerrada',
+    impact: 'moderate',
     name: 'Flexión cerrada',
     hint: 'Acerca las manos; si molesta la muñeca o el codo, vuelve a una flexión normal.',
     primaryMuscle: 'triceps',
@@ -319,6 +343,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'extension-triceps',
+    impact: 'low',
     name: 'Extensión de tríceps de pie',
     hint: 'Sujeta una mancuerna con ambas manos y extiende los codos sin abrirlos.',
     primaryMuscle: 'triceps',
@@ -328,6 +353,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'patada-triceps',
+    impact: 'low',
     name: 'Patada de tríceps',
     hint: 'Inclina el torso con espalda neutra y extiende el antebrazo sin mover el codo.',
     primaryMuscle: 'triceps',
@@ -337,6 +363,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'extension-triceps-tumbado',
+    impact: 'low',
     name: 'Extensión de tríceps tumbado',
     hint: 'Tumbado en el suelo, flexiona y extiende los codos con control.',
     primaryMuscle: 'triceps',
@@ -347,6 +374,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'cocoon',
+    impact: 'low',
     name: 'Encogimiento recogido',
     hint: 'Tumbado boca arriba, acerca rodillas y torso con control; evita tirar del cuello.',
     primaryMuscle: 'core',
@@ -356,6 +384,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'bicho-muerto',
+    impact: 'low',
     name: 'Bicho muerto',
     hint: 'Alterna brazo y pierna contrarios manteniendo la zona lumbar estable.',
     primaryMuscle: 'core',
@@ -365,6 +394,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'crunch-inverso',
+    impact: 'low',
     name: 'Crunch inverso',
     hint: 'Acerca las rodillas al pecho sin balancearte ni tirar del cuello.',
     primaryMuscle: 'core',
@@ -374,6 +404,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'bicicleta',
+    impact: 'moderate',
     name: 'Bicicleta abdominal',
     hint: 'Alterna codo y rodilla contrarios lentamente, sin forzar el cuello.',
     primaryMuscle: 'core',
@@ -383,6 +414,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'giro-ruso',
+    impact: 'moderate',
     name: 'Giro ruso',
     hint: 'Gira el tronco en rango corto y sin impulso; detente si molesta la zona lumbar.',
     primaryMuscle: 'core',
@@ -393,6 +425,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'inclinacion-lateral',
+    impact: 'low',
     name: 'Inclinación lateral con mancuerna',
     hint: 'Desliza la mancuerna por el muslo y evita inclinarte hacia delante.',
     primaryMuscle: 'core',
@@ -402,6 +435,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'sentadilla',
+    impact: 'low',
     name: 'Sentadilla con peso corporal',
     hint: 'Baja hasta un rango cómodo y mantén el peso repartido en todo el pie.',
     primaryMuscle: 'quadriceps',
@@ -412,6 +446,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'sentadilla-mancuernas',
+    impact: 'low',
     name: 'Sentadilla con mancuernas',
     hint: 'Sujeta las mancuernas a los lados y baja con control.',
     primaryMuscle: 'quadriceps',
@@ -422,6 +457,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'zancadas',
+    impact: 'high',
     name: 'Zancadas con mancuernas',
     hint: 'Da un paso cómodo y controla la bajada; usa apoyo si el equilibrio lo requiere.',
     primaryMuscle: 'quadriceps',
@@ -432,6 +468,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'sentadilla-bulgara',
+    impact: 'high',
     name: 'Sentadilla búlgara',
     hint: 'Apoya el pie trasero en una superficie baja y estable; baja solo hasta un rango cómodo.',
     primaryMuscle: 'quadriceps',
@@ -442,6 +479,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'subida-rodilla',
+    impact: 'high',
     name: 'Subida al escalón con rodilla',
     hint: 'Usa un escalón firme y bajo; sube sin impulso y mantén el equilibrio.',
     primaryMuscle: 'hamstrings-glutes',
@@ -452,6 +490,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'peso-muerto-rumano',
+    impact: 'moderate',
     name: 'Peso muerto rumano con mancuernas',
     hint: 'Lleva la cadera atrás, conserva la espalda neutra y acerca el peso a las piernas.',
     primaryMuscle: 'hamstrings-glutes',
@@ -462,6 +501,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'puente-una-pierna',
+    impact: 'low',
     name: 'Puente de glúteo a una pierna',
     hint: 'Eleva la cadera sin arquear la espalda; cambia de lado por igual.',
     primaryMuscle: 'hamstrings-glutes',
@@ -471,6 +511,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'puente-gluteo',
+    impact: 'low',
     name: 'Puente de glúteo',
     hint: 'Empuja con los talones y eleva la cadera sin arquear la zona lumbar.',
     primaryMuscle: 'hamstrings-glutes',
@@ -480,6 +521,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'extension-cadera-banda',
+    impact: 'low',
     name: 'Extensión de cadera con banda',
     hint: 'Ancla la banda de forma segura y extiende la cadera sin arquear la espalda.',
     primaryMuscle: 'hamstrings-glutes',
@@ -489,6 +531,7 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
   }),
   exercise({
     id: 'buenos-dias-banda',
+    impact: 'moderate',
     name: 'Buenos días con banda',
     hint: 'Pisa la banda, llévala sobre los hombros y haz una bisagra de cadera controlada.',
     primaryMuscle: 'hamstrings-glutes',

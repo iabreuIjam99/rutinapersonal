@@ -42,6 +42,7 @@ function timeTargets(seconds: number): Record<PhaseId, ExerciseTarget> {
 const catalog: readonly ExerciseDefinition[] = [
   {
     id: 'calentamiento',
+    impact: 'low',
     name: 'Calentamiento',
     hint: 'Movilidad de hombros, cadera y rodillas',
     icon: Activity,
@@ -52,6 +53,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'sentadilla-goblet',
+    impact: 'low',
     name: 'Sentadilla Goblet',
     hint: 'Peso al pecho, rodillas hacia fuera',
     icon: Dumbbell,
@@ -62,6 +64,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'remo-una-mano',
+    impact: 'low',
     name: 'Remo a una mano',
     hint: 'Tira del peso hacia la cadera sin rotar',
     icon: MoveDownRight,
@@ -72,6 +75,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'press-suelo',
+    impact: 'low',
     name: 'Press de suelo',
     hint: 'Mancuernas sobre el pecho, codos a 45 grados',
     icon: ArrowDownUp,
@@ -82,6 +86,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'flexiones-tabla',
+    impact: 'moderate',
     name: 'Flexiones en tabla',
     hint: 'Cuerpo en línea, rodillas o manos elevadas',
     icon: Hand,
@@ -92,6 +97,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'plancha-core',
+    impact: 'low',
     name: 'Plancha de core',
     hint: 'Codos bajo los hombros y cuerpo recto',
     icon: Timer,
@@ -102,6 +108,7 @@ const catalog: readonly ExerciseDefinition[] = [
   },
   {
     id: 'rueda-abdominal',
+    impact: 'moderate',
     name: 'Rueda abdominal',
     hint: 'Rango corto sin arquear la espalda',
     icon: Disc3,
@@ -425,6 +432,7 @@ describe('WorkoutBuilder', () => {
     const extras: ExerciseDefinition[] = [
       {
         id: 'flexion-inclinada',
+        impact: 'low',
         name: 'Flexión inclinada',
         hint: 'Manos elevadas',
         icon: Hand,
@@ -435,6 +443,7 @@ describe('WorkoutBuilder', () => {
       },
       {
         id: 'apertura-banda',
+        impact: 'low',
         name: 'Apertura con banda',
         hint: 'Separa la banda',
         icon: Activity,
@@ -445,6 +454,7 @@ describe('WorkoutBuilder', () => {
       },
       {
         id: 'curl-biceps',
+        impact: 'low',
         name: 'Curl de bíceps',
         hint: 'Codos junto al torso',
         icon: Dumbbell,
@@ -455,6 +465,7 @@ describe('WorkoutBuilder', () => {
       },
       {
         id: 'extension-triceps',
+        impact: 'low',
         name: 'Extensión de tríceps',
         hint: 'Extiende los codos',
         icon: ArrowDownUp,
@@ -465,6 +476,7 @@ describe('WorkoutBuilder', () => {
       },
       {
         id: 'puente-gluteo',
+        impact: 'low',
         name: 'Puente de glúteo',
         hint: 'Eleva la cadera',
         icon: Activity,
@@ -475,6 +487,7 @@ describe('WorkoutBuilder', () => {
       },
       {
         id: 'sentadilla',
+        impact: 'low',
         name: 'Sentadilla',
         hint: 'Baja con control',
         icon: Activity,
@@ -557,5 +570,172 @@ describe('WorkoutBuilder', () => {
     pressContinuar()
 
     expect(screen.queryByRole('button', { name: 'Empezar entrenamiento' })).not.toBeInTheDocument()
+  })
+
+  it('muestra selector de impacto preseleccionado con la recomendación', () => {
+    render(
+      <WorkoutBuilder
+        catalog={catalog}
+        phase={phase}
+        onStart={vi.fn(async () => {})}
+        recommendedImpact="low"
+      />,
+    )
+
+    reachPlan()
+
+    const group = screen.getByRole('group', { name: 'Nivel de impacto' })
+    expect(within(group).getByRole('button', { name: 'Bajo impacto' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group).getByRole('button', { name: 'Impacto medio' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText(/Recomendado según tu perfil: Bajo impacto/)).toBeInTheDocument()
+  })
+
+  it('respeta el techo de impacto al añadir y cambiar ejercicios', () => {
+    const extraChest: ExerciseDefinition = {
+      id: 'flexion-inclinada',
+      name: 'Flexión inclinada',
+      hint: 'Manos elevadas',
+      icon: Hand,
+      primaryMuscle: 'chest',
+      secondaryMuscles: [],
+      equipmentOptions: [['bodyweight']],
+      impact: 'moderate',
+      targetsByPhase: repsTargets(8),
+    }
+    const impactCatalog = [...catalog, extraChest].map((e) => ({
+      ...e,
+      impact:
+        e.id === 'flexion-inclinada' ? 'moderate'
+        : e.id === 'rueda-abdominal' ? 'moderate'
+        : 'low',
+    })) as ExerciseDefinition[]
+
+    render(
+      <WorkoutBuilder
+        catalog={impactCatalog}
+        phase={phase}
+        onStart={vi.fn(async () => {})}
+        recommendedImpact="low"
+      />,
+    )
+
+    chooseEquipment('Mancuernas')
+    chooseEquipment('Peso corporal')
+    chooseEquipment('Rueda abdominal')
+    pressContinuar()
+    chooseFullBody()
+    pressContinuar()
+
+    // low ceiling: moderate alternatives must not be offered
+    const add = screen.getByRole('combobox', { name: 'Añadir ejercicio compatible' })
+    expect(within(add).queryByRole('option', { name: 'Flexión inclinada' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cambiar Press de suelo' })).toBeDisabled()
+
+    // switch to moderate makes moderate option available
+    fireEvent.click(screen.getByRole('button', { name: 'Impacto medio' }))
+    const add2 = screen.getByRole('combobox', { name: 'Añadir ejercicio compatible' })
+    expect(within(add2).getByRole('option', { name: 'Flexión inclinada' })).toBeInTheDocument()
+  })
+
+  it('al cambiar a bajo impacto recalcula y elimina ejercicios por encima del techo', () => {
+    const impactCatalog = catalog.map((e) => ({
+      ...e,
+      impact: e.id === 'flexiones-tabla' || e.id === 'rueda-abdominal' ? 'moderate' : 'low',
+    })) as typeof catalog
+
+    render(
+      <WorkoutBuilder
+        catalog={impactCatalog}
+        phase={phase}
+        onStart={vi.fn(async () => {})}
+        recommendedImpact="moderate"
+      />,
+    )
+
+    chooseEquipment('Mancuernas')
+    chooseEquipment('Peso corporal')
+    chooseEquipment('Rueda abdominal')
+    pressContinuar()
+    chooseFullBody()
+    pressContinuar()
+
+    expect(within(planList()).getByText('Rueda abdominal')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bajo impacto' }))
+
+    expect(within(planList()).queryByText('Rueda abdominal')).not.toBeInTheDocument()
+    expect(within(planList()).queryByText('Flexiones en tabla')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const group = screen.getByRole('group', { name: 'Nivel de impacto' })
+    expect(within(group).getByRole('button', { name: 'Bajo impacto' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('muestra aviso y no cambia el nivel cuando el techo no deja 5 ejercicios', () => {
+    // make only 4 low items eligible
+    const impactCatalog = catalog.map((e) => ({
+      ...e,
+      impact:
+        e.id === 'sentadilla-goblet' ? 'low'
+        : e.id === 'remo-una-mano' ? 'low'
+        : e.id === 'press-suelo' ? 'low'
+        : e.id === 'plancha-core' ? 'low'
+        : 'moderate',
+    })) as typeof catalog
+
+    render(
+      <WorkoutBuilder
+        catalog={impactCatalog}
+        phase={phase}
+        onStart={vi.fn(async () => {})}
+        recommendedImpact="moderate"
+      />,
+    )
+
+    chooseEquipment('Mancuernas')
+    chooseEquipment('Peso corporal')
+    chooseEquipment('Rueda abdominal')
+    pressContinuar()
+    chooseFullBody()
+    pressContinuar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bajo impacto' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No hay suficientes ejercicios compatibles')
+    const group = screen.getByRole('group', { name: 'Nivel de impacto' })
+    expect(within(group).getByRole('button', { name: 'Impacto medio' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('actualiza el nivel preseleccionado cuando cambia la recomendación del perfil', () => {
+    const onStart = vi.fn<(ids: readonly ExerciseId[]) => Promise<void>>()
+    onStart.mockResolvedValue(undefined)
+
+    const { rerender } = render(
+      <WorkoutBuilder
+        catalog={catalog}
+        phase={phase}
+        onStart={onStart}
+        recommendedImpact="moderate"
+      />,
+    )
+
+    reachPlan()
+    expect(within(planList()).getByText('Rueda abdominal')).toBeInTheDocument()
+
+    rerender(
+      <WorkoutBuilder
+        catalog={catalog}
+        phase={phase}
+        onStart={onStart}
+        recommendedImpact="low"
+      />,
+    )
+
+    const group = screen.getByRole('group', { name: 'Nivel de impacto' })
+    expect(within(group).getByRole('button', { name: 'Bajo impacto' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(planList()).queryByText('Rueda abdominal')).not.toBeInTheDocument()
+    expect(within(planList()).queryByText('Flexiones en tabla')).not.toBeInTheDocument()
   })
 })

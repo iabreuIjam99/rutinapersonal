@@ -73,6 +73,23 @@ describe('offline exercise catalog', () => {
       ).toBeGreaterThan(0)
     }
   })
+
+  it('etiqueta impacto válido y cada grupo tiene al menos 2 ejercicios low elegibles', () => {
+    const valid = new Set(['low', 'moderate', 'high'])
+    for (const exercise of EXERCISE_CATALOG) {
+      expect(valid.has(exercise.impact)).toBe(true)
+    }
+
+    for (const muscle of FULL_BODY_MUSCLES) {
+      const lowEligible = EXERCISE_CATALOG.filter(
+        (exercise) =>
+          exercise.primaryMuscle === muscle &&
+          exercise.impact === 'low' &&
+          exercise.builderEligible !== false,
+      )
+      expect(lowEligible.length).toBeGreaterThanOrEqual(2)
+    }
+  })
 })
 
 function getWarmup() {

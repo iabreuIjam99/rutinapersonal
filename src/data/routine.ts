@@ -47,6 +47,7 @@ export type ExerciseId =
 
 export type PhaseId = 'adaptacion' | 'progresion' | 'intensidad'
 export type WorkoutKind = 'base' | 'builder'
+export type ImpactLevel = 'low' | 'moderate' | 'high'
 
 export type EquipmentId =
   | 'bodyweight'
@@ -87,6 +88,7 @@ export interface BuilderExercise {
   primaryMuscle: MuscleId
   equipmentOptions: readonly (readonly EquipmentId[])[]
   builderEligible?: boolean
+  impact?: ImpactLevel
 }
 
 export interface Exercise {
@@ -100,6 +102,7 @@ export interface ExerciseDefinition extends Exercise, BuilderExercise {
   secondaryMuscles: readonly MuscleId[]
   targetsByPhase: Record<PhaseId, ExerciseTarget>
   datasetId?: string
+  impact: ImpactLevel
 }
 
 export interface Phase {

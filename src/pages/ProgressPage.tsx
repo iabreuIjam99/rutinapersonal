@@ -1,9 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle2, Lock } from 'lucide-react'
 
 import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { PHASES, SESSIONS_PER_PHASE } from '../data/routine'
+import { loadUserProfile } from '../data/userProfile'
+import type { UserProfile } from '../data/userProfile'
+import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { UpdateBanner } from '../components/UpdateBanner'
@@ -38,6 +42,7 @@ const updateStatusMessages: Partial<Record<UpdateStatus, string>> = {
 export function ProgressPage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
+  const [profile] = useState<UserProfile | null>(() => loadUserProfile())
   const updateState = useSyncExternalStore(subscribe, getSnapshot)
 
   const load = async (): Promise<void> => {
@@ -74,6 +79,18 @@ export function ProgressPage() {
   const updateApplied = updateState.status === 'ready'
   const updateMessage = updateStatusMessages[updateState.status]
 
+  const profileSummary = profile
+    ? (() => {
+        const bmi = calculateBmi(profile)
+        const category = getBmiCategory(bmi)
+        const impact = recommendImpactLevel(bmi, profile.age)
+        return {
+          name: `${profile.firstName} ${profile.lastName}`.trim(),
+          badge: `IMC ${bmi.toFixed(1)} · ${BMI_CATEGORY_LABELS[category]} · ${IMPACT_LABELS[impact]} recomendado`,
+        }
+      })()
+    : null
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -83,6 +100,29 @@ export function ProgressPage() {
           Racha: {data.streak} día{data.streak === 1 ? '' : 's'}
         </p>
       </div>
+
+      <section aria-label="Mi perfil" className="rounded-xl border border-ink-700 bg-ink-800/50 p-4 flex flex-col gap-2">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-ink-50 text-sm font-bold">Mi perfil</p>
+            {profileSummary ? (
+              <>
+                <p className="text-ink-200 text-sm">{profileSummary.name}</p>
+                <p className="text-ink-400 text-xs">{profileSummary.badge}</p>
+              </>
+            ) : (
+              <p className="text-ink-400 text-xs">Sin perfil guardado. Puedes añadirlo para recibir una recomendación de impacto.</p>
+            )}
+          </div>
+          <Link
+            to="/profile"
+            state={{ from: '/progress' }}
+            className="min-h-[48px] inline-flex items-center text-sm font-semibold text-ember-400 underline underline-offset-4"
+          >
+            Editar perfil
+          </Link>
+        </div>
+      </section>
       {PHASES.map((phase) => {
         const completed = data.completedByPhase[phase.id]
         const isActual = data.progress.phase.id === phase.id

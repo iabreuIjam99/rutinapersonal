@@ -3,6 +3,7 @@ import {
   filterCompatibleExercises,
   generateWorkout,
   moveExercise,
+  recalculatePlanForImpact,
   replacementOptions,
   toggleFullBody,
 } from './workoutBuilder'
@@ -13,37 +14,44 @@ const catalog: readonly BuilderExercise[] = [
     id: 'sentadilla-goblet',
     primaryMuscle: 'quadriceps',
     equipmentOptions: [['dumbbell'], ['kettlebell']],
+    impact: 'low',
   },
   {
     id: 'remo-una-mano',
     primaryMuscle: 'back',
     equipmentOptions: [['dumbbell'], ['kettlebell']],
+    impact: 'low',
   },
   {
     id: 'press-suelo',
     primaryMuscle: 'chest',
     equipmentOptions: [['dumbbell']],
+    impact: 'low',
   },
   {
     id: 'flexiones-tabla',
     primaryMuscle: 'chest',
     equipmentOptions: [['bodyweight'], ['pushup-board']],
+    impact: 'moderate',
   },
   {
     id: 'plancha-core',
     primaryMuscle: 'core',
     equipmentOptions: [['bodyweight']],
+    impact: 'low',
   },
   {
     id: 'rueda-abdominal',
     primaryMuscle: 'core',
     equipmentOptions: [['ab-roller']],
+    impact: 'moderate',
   },
   {
     id: 'calentamiento',
     primaryMuscle: 'shoulders',
     equipmentOptions: [['bodyweight']],
     builderEligible: false,
+    impact: 'low',
   },
 ]
 
@@ -194,5 +202,111 @@ describe('workout builder engine', () => {
 
     expect(toggleFullBody(['chest'])).toEqual(allMuscles)
     expect(toggleFullBody(allMuscles)).toEqual([])
+  })
+
+  it('filtra por techo de impacto low/moderate/high', () => {
+    const impactCatalog: readonly BuilderExercise[] = [
+      ...catalog.filter((e) => e.builderEligible !== false),
+      { id: 'sentadilla-bulgara', primaryMuscle: 'quadriceps', equipmentOptions: [['dumbbell']], impact: 'high' },
+      { id: 'sentadilla-mancuernas', primaryMuscle: 'quadriceps', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'curl-biceps', primaryMuscle: 'biceps', equipmentOptions: [['dumbbell']], impact: 'low' },
+    ]
+    const eq = ['bodyweight', 'dumbbell', 'ab-roller'] as const
+    const ms = ['chest', 'back', 'quadriceps', 'core', 'biceps'] as const
+
+    const low = filterCompatibleExercises(impactCatalog, eq, ms, 'low').map((e) => e.id)
+    expect(low).toContain('sentadilla-goblet')
+    expect(low).not.toContain('flexiones-tabla')
+    expect(low).not.toContain('sentadilla-bulgara')
+
+    const moderate = filterCompatibleExercises(impactCatalog, eq, ms, 'moderate').map((e) => e.id)
+    expect(moderate).toContain('flexiones-tabla')
+    expect(moderate).not.toContain('sentadilla-bulgara')
+
+    const high = filterCompatibleExercises(impactCatalog, eq, ms, 'high').map((e) => e.id)
+    expect(high).toContain('sentadilla-bulgara')
+  })
+
+  it('replacementOptions respeta el techo de impacto', () => {
+    const impactCatalog: readonly BuilderExercise[] = [
+      { id: 'press-suelo', primaryMuscle: 'chest', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'flexiones-tabla', primaryMuscle: 'chest', equipmentOptions: [['bodyweight']], impact: 'moderate' },
+      { id: 'plancha-core', primaryMuscle: 'core', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'rueda-abdominal', primaryMuscle: 'core', equipmentOptions: [['bodyweight']], impact: 'moderate' },
+      { id: 'sentadilla', primaryMuscle: 'quadriceps', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'zancadas', primaryMuscle: 'quadriceps', equipmentOptions: [['bodyweight']], impact: 'high' },
+    ]
+    expect(
+      replacementOptions(impactCatalog, 'press-suelo', ['press-suelo'], ['bodyweight', 'dumbbell'], ['chest'], 'low'),
+    ).toEqual([])
+    expect(
+      replacementOptions(impactCatalog, 'press-suelo', ['press-suelo'], ['bodyweight', 'dumbbell'], ['chest'], 'moderate'),
+    ).toEqual(['flexiones-tabla'])
+  })
+
+  it('generateWorkout devuelve insufficient si el techo low deja menos de 5', () => {
+    const result = generateWorkout(catalog, equipment, muscles, () => 0, 'low')
+    expect(result.status).toBe('insufficient')
+    if (result.status === 'insufficient') {
+      expect(result.availableIds).not.toContain('flexiones-tabla')
+      expect(result.availableIds).not.toContain('rueda-abdominal')
+    }
+  })
+
+  it('recalculatePlanForImpact conserva válidos y rellena', () => {
+    const impactCatalog: readonly BuilderExercise[] = [
+      { id: 'sentadilla-goblet', primaryMuscle: 'quadriceps', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'remo-una-mano', primaryMuscle: 'back', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'press-suelo', primaryMuscle: 'chest', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'plancha-core', primaryMuscle: 'core', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'sentadilla', primaryMuscle: 'quadriceps', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'flexiones-tabla', primaryMuscle: 'chest', equipmentOptions: [['bodyweight']], impact: 'moderate' },
+      { id: 'rueda-abdominal', primaryMuscle: 'core', equipmentOptions: [['bodyweight']], impact: 'moderate' },
+      { id: 'zancadas', primaryMuscle: 'quadriceps', equipmentOptions: [['dumbbell']], impact: 'high' },
+    ]
+    const eq = ['bodyweight', 'dumbbell'] as const
+    const ms = ['chest', 'back', 'quadriceps', 'core'] as const
+    const current = ['sentadilla-goblet', 'flexiones-tabla', 'remo-una-mano', 'zancadas', 'press-suelo', 'rueda-abdominal'] as const
+    const result = recalculatePlanForImpact(impactCatalog, current, eq, ms, 'low', () => 0)
+    expect(result.status).toBe('ready')
+    if (result.status === 'ready') {
+      expect(result.exerciseIds).toContain('sentadilla-goblet')
+      expect(result.exerciseIds).toContain('remo-una-mano')
+      expect(result.exerciseIds).toContain('press-suelo')
+      expect(result.exerciseIds).not.toContain('flexiones-tabla')
+      expect(result.exerciseIds).not.toContain('zancadas')
+      expect(result.exerciseIds).not.toContain('rueda-abdominal')
+      expect(result.exerciseIds.length).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('mantiene el tamaño del plan al recalcular si ya tiene cinco o más', () => {
+    const allLowCatalog: readonly BuilderExercise[] = [
+      { id: 'sentadilla-goblet', primaryMuscle: 'quadriceps', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'remo-una-mano', primaryMuscle: 'back', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'press-suelo', primaryMuscle: 'chest', equipmentOptions: [['dumbbell']], impact: 'low' },
+      { id: 'plancha-core', primaryMuscle: 'core', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'sentadilla', primaryMuscle: 'quadriceps', equipmentOptions: [['bodyweight']], impact: 'low' },
+      { id: 'puente-gluteo', primaryMuscle: 'hamstrings-glutes', equipmentOptions: [['bodyweight']], impact: 'low' },
+    ]
+    const current = [
+      'sentadilla-goblet',
+      'remo-una-mano',
+      'press-suelo',
+      'plancha-core',
+      'sentadilla',
+      'puente-gluteo',
+    ] as const
+
+    const result = recalculatePlanForImpact(
+      allLowCatalog,
+      current,
+      ['bodyweight', 'dumbbell'],
+      ['chest', 'back', 'quadriceps', 'core', 'hamstrings-glutes'],
+      'low',
+      () => 0,
+    )
+
+    expect(result).toEqual({ status: 'ready', exerciseIds: [...current] })
   })
 })

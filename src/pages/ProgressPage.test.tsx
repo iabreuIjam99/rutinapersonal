@@ -192,4 +192,22 @@ describe('ProgressPage', () => {
       ).toBeInTheDocument(),
     )
   })
+
+  test('con perfil guardado muestra resumen y enlace de edición', async () => {
+    localStorage.setItem('morningforge.v2.profile', JSON.stringify({
+      firstName: 'Ana',
+      lastName: 'Lopez',
+      age: 30,
+      weight: { value: 70, unit: 'kg' },
+      height: { unit: 'cm', cm: 170 },
+    }))
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+    expect(screen.getByRole('region', { name: 'Mi perfil' })).toBeInTheDocument()
+    expect(screen.getByText('Ana Lopez')).toBeInTheDocument()
+    expect(screen.getByText(/IMC 24\.2 · Normal · Intenso recomendado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar perfil' })).toHaveAttribute('href', '/profile')
+  })
 })

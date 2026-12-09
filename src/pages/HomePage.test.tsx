@@ -307,4 +307,37 @@ describe('HomePage', () => {
     fireEvent.click(applyButton)
     await waitFor(() => expect(updaterMock.apply).toHaveBeenCalledTimes(1))
   })
+
+  test('sin perfil muestra onboarding y "Ahora no" lo oculta durante el montaje', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    expect(screen.getByRole('heading', { name: 'Personaliza tu rutina' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar perfil' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+
+    expect(screen.queryByRole('heading', { name: 'Personaliza tu rutina' })).not.toBeInTheDocument()
+  })
+
+  test('guardar perfil muestra saludo personalizado, badge IMC y enlace editar', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Ana' } })
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'Lopez' } })
+    fireEvent.change(screen.getByLabelText('Edad'), { target: { value: '30' } })
+    fireEvent.change(screen.getByLabelText('Peso'), { target: { value: '70' } })
+    fireEvent.change(screen.getByLabelText('Estatura en centímetros'), { target: { value: '170' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }))
+
+    await waitFor(() => expect(screen.getByText(/, Ana$/)).toBeInTheDocument())
+    expect(screen.getByText(/IMC 24\.2 · Normal · Intenso recomendado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar perfil' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Personaliza tu rutina' })).not.toBeInTheDocument()
+  })
 })

@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Flame } from 'lucide-react'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { PhaseBadge } from '../components/PhaseBadge'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
+import { ProfileForm } from '../components/ProfileForm'
 import { formatEstimate, greetingForHour } from '../engine/format'
 import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
 import type { ExerciseId } from '../data/routine'
+import { loadUserProfile, saveUserProfile } from '../data/userProfile'
+import type { UserProfile } from '../data/userProfile'
+import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
 import { loadDashboard } from '../services/sessionService'
 import { useSession } from '../services/SessionProvider'
 import type { DashboardData } from '../services/sessionService'
@@ -58,6 +62,8 @@ export default function HomePage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [startError, setStartError] = useState(false)
   const [builderError, setBuilderError] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(() => loadUserProfile())
+  const [hideOnboarding, setHideOnboarding] = useState(false)
 
   const load = async (): Promise<void> => {
     setStatus('loading')
@@ -110,16 +116,38 @@ export default function HomePage() {
     void load()
   }
 
+  const onProfileSaved = (next: UserProfile): void => {
+    saveUserProfile(next)
+    setProfile(next)
+    setHideOnboarding(false)
+  }
+
+  const recommendedImpact = profile
+    ? recommendImpactLevel(calculateBmi(profile), profile.age)
+    : 'moderate'
+
+  const profileBadge = profile
+    ? (() => {
+        const bmi = calculateBmi(profile)
+        const category = getBmiCategory(bmi)
+        return `IMC ${bmi.toFixed(1)} · ${BMI_CATEGORY_LABELS[category]} · ${IMPACT_LABELS[recommendedImpact]} recomendado`
+      })()
+    : null
+
+  const quickCard = (
+    <QuickRoutineCard
+      hasLiveSession={hasLiveSession}
+      startError={startError}
+      onStart={() => void onStart()}
+      onContinue={onContinue}
+    />
+  )
+
   if (status === 'loading') {
     return (
       <div className="px-4 pt-6 space-y-4">
         <UpdateBanner />
-        <QuickRoutineCard
-          hasLiveSession={hasLiveSession}
-          startError={startError}
-          onStart={() => void onStart()}
-          onContinue={onContinue}
-        />
+        {quickCard}
         <div data-testid="home-loading" className="text-sm text-ink-400">
           Preparando tu rutina
         </div>
@@ -131,12 +159,7 @@ export default function HomePage() {
     return (
       <div className="px-4 pt-6 space-y-4 text-center">
         <UpdateBanner />
-        <QuickRoutineCard
-          hasLiveSession={hasLiveSession}
-          startError={startError}
-          onStart={() => void onStart()}
-          onContinue={onContinue}
-        />
+        {quickCard}
         <p className="text-ink-400">No pudimos leer tus datos guardados</p>
         <BigButton variant="secondary" fullWidth onClick={onRetry}>
           Reintentar
@@ -150,18 +173,44 @@ export default function HomePage() {
 
   return (
     <div className="pt-6 pb-4 px-4 space-y-6">
-      <h1 className="text-xl font-semibold text-ink-50">
-        {greetingForHour(new Date().getHours())}
-      </h1>
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold text-ink-50">
+          {profile ? `${greetingForHour(new Date().getHours())}, ${profile.firstName}` : greetingForHour(new Date().getHours())}
+        </h1>
+        {profileBadge ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm text-ink-300">{profileBadge}</p>
+            <Link
+              to="/profile"
+              state={{ from: '/' }}
+              className="text-sm font-semibold text-ember-400 underline underline-offset-4"
+            >
+              Editar perfil
+            </Link>
+          </div>
+        ) : null}
+      </div>
 
       <UpdateBanner />
 
-      <QuickRoutineCard
-        hasLiveSession={hasLiveSession}
-        startError={startError}
-        onStart={() => void onStart()}
-        onContinue={onContinue}
-      />
+      {!profile && !hideOnboarding ? (
+        <section className="rounded-2xl border border-ink-700 bg-ink-900 p-4 space-y-3">
+          <div>
+            <h2 className="text-lg font-bold text-ink-50">Personaliza tu rutina</h2>
+            <p className="mt-1 text-sm text-ink-400">
+              Guarda tu perfil para calcular tu IMC y recomendar el impacto adecuado. Es opcional.
+            </p>
+          </div>
+          <ProfileForm
+            submitLabel="Guardar perfil"
+            onSubmit={onProfileSaved}
+            onCancel={() => setHideOnboarding(true)}
+            compact
+          />
+        </section>
+      ) : null}
+
+      {quickCard}
 
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4 space-y-3">
         <div className="flex items-center gap-3">
@@ -199,6 +248,7 @@ export default function HomePage() {
         phase={dashboard.progress.phase}
         onStart={onStartBuilder}
         disabled={hasLiveSession}
+        recommendedImpact={recommendedImpact}
       />
     </div>
   )

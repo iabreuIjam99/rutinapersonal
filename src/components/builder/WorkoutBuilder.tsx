@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Shuffle, Trash2 } from 'lucide-react'
 import type {
   EquipmentId,
   ExerciseDefinition,
   ExerciseId,
+  ImpactLevel,
   MuscleId,
   Phase,
 } from '../../data/routine'
@@ -13,9 +14,11 @@ import {
   filterCompatibleExercises,
   generateWorkout,
   moveExercise,
+  recalculatePlanForImpact,
   replacementOptions,
   toggleFullBody,
 } from '../../engine/workoutBuilder'
+import { IMPACT_LABELS } from '../../engine/bmi'
 import {
   loadEquipmentSelection,
   saveEquipmentSelection,
@@ -31,6 +34,7 @@ export interface WorkoutBuilderProps {
   phase: Phase
   onStart: (exerciseIds: readonly ExerciseId[]) => Promise<void>
   disabled?: boolean
+  recommendedImpact?: ImpactLevel
 }
 
 type Step = 1 | 2 | 3
@@ -75,12 +79,21 @@ function canContinue(step: Step, equipmentCount: number, muscleCount: number): b
   return true
 }
 
-function insufficientMessage(count: number): string {
+function insufficientMessage(count: number, impactLevel: ImpactLevel): string {
   const noun = count === 1 ? 'ejercicio' : 'ejercicios'
-  return `No hay suficientes ejercicios compatibles. Con este equipo y estos músculos solo hay ${count} ${noun}; necesitas al menos 5. Ajusta el equipo o los músculos.`
+  const impactLabel = IMPACT_LABELS[impactLevel].toLowerCase()
+  return `No hay suficientes ejercicios compatibles. Con este equipo, estos músculos y un techo de ${impactLabel} solo hay ${count} ${noun}; necesitas al menos 5. Ajusta el nivel de impacto, el equipo o los músculos.`
 }
 
-export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: WorkoutBuilderProps) {
+const IMPACT_OPTIONS: readonly ImpactLevel[] = ['low', 'moderate', 'high']
+
+export function WorkoutBuilder({
+  catalog,
+  phase,
+  onStart,
+  disabled = false,
+  recommendedImpact = 'high',
+}: WorkoutBuilderProps) {
   const [step, setStep] = useState<Step>(1)
   const [equipment, setEquipment] = useState<readonly EquipmentId[]>(() =>
     loadEquipmentSelection(),
@@ -88,8 +101,37 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
   const [muscles, setMuscles] = useState<readonly MuscleId[]>([])
   const [plan, setPlan] = useState<readonly ExerciseId[]>([])
   const [insufficientCount, setInsufficientCount] = useState<number | null>(null)
+  const [impactLevel, setImpactLevel] = useState<ImpactLevel>(recommendedImpact)
+  const [impactWarning, setImpactWarning] = useState<string | null>(null)
   const [sheetExerciseId, setSheetExerciseId] = useState<ExerciseId | null>(null)
   const [starting, setStarting] = useState(false)
+  const lastRecommendedImpact = useRef(recommendedImpact)
+
+  useEffect(() => {
+    if (lastRecommendedImpact.current === recommendedImpact) return
+    lastRecommendedImpact.current = recommendedImpact
+    if (plan.length === 0) {
+      setImpactLevel(recommendedImpact)
+      return
+    }
+
+    const result = recalculatePlanForImpact(
+      catalog,
+      plan,
+      equipment,
+      muscles,
+      recommendedImpact,
+    )
+    if (result.status === 'ready') {
+      setImpactLevel(recommendedImpact)
+      setPlan(result.exerciseIds)
+      setImpactWarning(null)
+    } else {
+      setImpactWarning(
+        insufficientMessage(result.availableIds.length, recommendedImpact),
+      )
+    }
+  }, [catalog, equipment, muscles, plan, recommendedImpact])
 
   const catalogById = useMemo(
     () => new Map(catalog.map((exercise) => [exercise.id, exercise])),
@@ -97,8 +139,8 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
   )
 
   const compatibleExercises = useMemo(
-    () => filterCompatibleExercises(catalog, equipment, muscles),
-    [catalog, equipment, muscles],
+    () => filterCompatibleExercises(catalog, equipment, muscles, impactLevel),
+    [catalog, equipment, muscles, impactLevel],
   )
 
   const fullBodySelected =
@@ -141,6 +183,7 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
   const handleContinue = (): void => {
     if (!canContinue(step, equipment.length, muscles.length)) return
     setInsufficientCount(null)
+    setImpactWarning(null)
 
     if (step === 1) {
       setStep(2)
@@ -148,7 +191,7 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
     }
 
     if (step === 2) {
-      const result = generateWorkout(catalog, equipment, muscles)
+      const result = generateWorkout(catalog, equipment, muscles, Math.random, impactLevel)
       if (result.status === 'insufficient') {
         setInsufficientCount(result.availableIds.length)
         return
@@ -156,6 +199,18 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
       setPlan(result.exerciseIds)
       setStep(3)
     }
+  }
+
+  const handleImpactChange = (next: ImpactLevel): void => {
+    if (next === impactLevel) return
+    const result = recalculatePlanForImpact(catalog, plan, equipment, muscles, next)
+    if (result.status === 'insufficient') {
+      setImpactWarning(insufficientMessage(result.availableIds.length, next))
+      return
+    }
+    setPlan(result.exerciseIds)
+    setImpactLevel(next)
+    setImpactWarning(null)
   }
 
   const handleRemove = (index: number): void => {
@@ -172,7 +227,7 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
   const handleReplace = (index: number, nextId: ExerciseId): void => {
     const currentId = plan[index]
     if (currentId === undefined) return
-    const options = replacementOptions(catalog, currentId, plan, equipment, muscles)
+    const options = replacementOptions(catalog, currentId, plan, equipment, muscles, impactLevel)
     if (!options.includes(nextId)) return
     setPlan((current) =>
       current.map((id, itemIndex) => (itemIndex === index ? nextId : id)),
@@ -294,7 +349,7 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
               role="alert"
               className="rounded-2xl border border-ember-500/40 bg-ember-500/10 p-3 text-sm font-semibold text-ember-400"
             >
-              {insufficientMessage(insufficientCount)}
+              {insufficientMessage(insufficientCount, impactLevel)}
             </p>
           ) : null}
         </div>
@@ -316,6 +371,41 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
             </span>
           </div>
 
+          <div className="space-y-2 rounded-2xl border border-ink-700 bg-ink-950/40 p-3">
+            <p className="text-sm font-semibold text-ink-200">Nivel de impacto</p>
+            <div role="group" aria-label="Nivel de impacto" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {IMPACT_OPTIONS.map((option) => {
+                const pressed = option === impactLevel
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => handleImpactChange(option)}
+                    className={[
+                      'min-h-[56px] rounded-2xl border px-3 text-sm font-bold transition-colors',
+                      'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400',
+                      'motion-reduce:transition-none',
+                      pressed
+                        ? 'border-ember-400 bg-ember-500/15 text-ember-400'
+                        : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-600',
+                    ].join(' ')}
+                  >
+                    {IMPACT_LABELS[option]}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs text-ink-400">
+              Recomendado según tu perfil: {IMPACT_LABELS[recommendedImpact]}.
+            </p>
+            {impactWarning ? (
+              <p role="alert" className="text-sm font-semibold text-ember-400">
+                {impactWarning}
+              </p>
+            ) : null}
+          </div>
+
           <ol aria-label="Ejercicios del entrenamiento" className="space-y-3">
             {plan.map((exerciseId, index) => {
               const exercise = catalogById.get(exerciseId)
@@ -328,6 +418,7 @@ export function WorkoutBuilder({ catalog, phase, onStart, disabled = false }: Wo
                 plan,
                 equipment,
                 muscles,
+                impactLevel,
               )
 
               return (
