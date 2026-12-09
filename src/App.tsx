@@ -7,6 +7,8 @@ import { SummaryPage } from './pages/SummaryPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ProfilePage } from './pages/ProfilePage'
+import ProgramsPage from './pages/ProgramsPage'
+import ProgramDetailPage from './pages/ProgramDetailPage'
 
 export default function App() {
   return (
@@ -15,8 +17,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<AppLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="programs" element={<div>Programas</div>} />
-            <Route path="programs/:programId" element={<div>Detalle del programa</div>} />
+            <Route path="programs" element={<ProgramsPage />} />
+            <Route path="programs/:programId" element={<ProgramDetailPage />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="profile" element={<ProfilePage />} />
