@@ -1,6 +1,7 @@
 # MorningForge
 
 [![Build Android APK](https://github.com/iabreuIjam99/rutinapersonal/actions/workflows/build-apk.yml/badge.svg)](https://github.com/iabreuIjam99/rutinapersonal/actions/workflows/build-apk.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 MorningForge es una aplicación personal de entrenamiento matutino, mobile-first y diseñada para
 funcionar sin conexión. Incluye una rutina rápida de siete ejercicios y un constructor de
@@ -25,7 +26,8 @@ notificaciones ni publicidad.
 - [Pruebas](#pruebas)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Alcance](#alcance)
-- [Licencias y atribución](#licencias-y-atribución)
+- [Licencia](#licencia)
+- [Atribución de terceros](#atribución-de-terceros)
 
 ## Características
 
@@ -293,10 +295,14 @@ La aplicación es deliberadamente acotada:
 - Sin internacionalización ni temas claros.
 - Sin peticiones de red durante el uso normal, salvo la comprobación OTA descrita arriba.
 
-## Licencias y atribución
+## Licencia
 
-Este repositorio no incluye actualmente un archivo `LICENSE`; el código queda bajo el régimen por
-defecto de derechos de autor. Si necesitas reutilizarlo, abre un issue para comentarlo.
+El código de MorningForge se distribuye bajo la licencia MIT. Consulta [`LICENSE`](LICENSE) para el
+texto completo.
+
+Copyright (c) 2026 Isai Abreu
+
+## Atribución de terceros
 
 Los datos y las fotos de técnica provienen de
 [`yuhonas/free-exercise-db`](https://github.com/yuhonas/free-exercise-db), publicado bajo la
