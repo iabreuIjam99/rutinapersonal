@@ -4,11 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 MorningForge es una aplicación personal de entrenamiento matutino, mobile-first y diseñada para
-funcionar sin conexión. Incluye una rutina rápida de siete ejercicios y un constructor de
-entrenamientos en tres pasos que adapta el plan al equipo y a los grupos musculares disponibles.
+funcionar sin conexión. Incluye una rutina rápida de siete ejercicios, un constructor de
+entrenamientos en tres pasos que adapta el plan al equipo y a los grupos musculares disponibles y
+cinco programas de entrenamiento de cuatro semanas con inscripción y progreso local.
 
 La aplicación guía cada sesión serie a serie, registra el progreso en el dispositivo y avanza por
-tres fases de entrenamiento según el número de sesiones completadas. No hay cuentas, nube,
+tres fases de entrenamiento según el número de sesiones completadas. La interfaz está disponible en
+español (por defecto) e inglés, con diccionarios locales que no requieren red. No hay cuentas, nube,
 notificaciones ni publicidad.
 
 ## Contenido
@@ -36,6 +38,12 @@ notificaciones ni publicidad.
   ejercicios compatibles y permite ajustar la selección final entre tres y diez.
 - **Catálogo local de 40 ejercicios**: músculos primarios y secundarios, requisitos de equipo y
   objetivos para cada fase.
+- **Programas de entrenamiento**: cinco programas curados de cuatro semanas, con inscripción,
+  progreso por sesión y una tarjeta de continuar en Inicio. Cada semana fija la fase de sus sesiones
+  (Adaptación, Progresión o Intensidad).
+- **Interfaz bilingüe**: español por defecto e inglés, con diccionarios TypeScript empaquetados y
+  selectores en Inicio, Perfil y Progreso. El historial guardado se vuelve a renderizar en el idioma
+  activo sin migrar datos.
 - **Flujo de sesión guiado**: serie actual, descanso con cuenta atrás y resumen final.
 - **Progresión por fases**: Adaptación, Progresión e Intensidad; cada ocho sesiones completadas se
   avanza de fase.
@@ -55,7 +63,8 @@ notificaciones ni publicidad.
 |---|---|
 | Interfaz | React 19, TypeScript, Tailwind CSS v4 |
 | Build | Vite 8 |
-| Persistencia | Dexie.js sobre IndexedDB (solo local) |
+| Persistencia | Dexie.js sobre IndexedDB (solo local) y `localStorage` para preferencias |
+| Idiomas | Diccionarios TypeScript locales `es`/`en` (sin librerías externas) |
 | Móvil | Capacitor 9 (Android) |
 | Pruebas | Vitest, Testing Library, jsdom, fake-indexeddb |
 | Paquetes | pnpm |
@@ -143,29 +152,65 @@ Equipo disponible: peso corporal, mancuernas, kettlebell, tabla de flexiones, ru
 y banda elástica. Grupos musculares: pecho, espalda, hombros, bíceps, tríceps, core, cuádriceps y
 cadena posterior (isquiotibiales y glúteos).
 
+### Programas
+
+Cinco programas curados de cuatro semanas. Cada programa tiene entre tres y cuatro sesiones por
+semana y se inscribe una sola vez; el progreso se guarda en `localStorage` bajo
+`morningforge.v2.programs`.
+
+| Programa | Nivel | Impacto | Frecuencia | Sesión | Equipo |
+|---|---|---|---|---|---|
+| Cuerpo Completo en Casa | Principiante | Bajo | 3/sem | ≈ 25 min | Mancuernas, Kettlebell, Peso corporal |
+| Titan Core y Espalda Fuerte | Principiante | Bajo | 3/sem | ≈ 20 min | Rueda abdominal, Peso corporal, Mancuernas |
+| Quema Metabólica Sin Saltos | Intermedio | Bajo | 4/sem | ≈ 30 min | Kettlebell, Mancuernas, Peso corporal |
+| Fuerza Total con Mancuernas | Intermedio | Medio | 4/sem | ≈ 35 min | Mancuernas, Kettlebell |
+| Empuje y Tren Superior | Principiante | Medio | 3/sem | ≈ 25 min | Tabla de flexiones, Mancuernas |
+
+Cada sesión de programa usa los objetivos de la fase que marca su semana:
+
+| Semana | Fase de la sesión |
+|---|---|
+| 1 | Adaptación |
+| 2–3 | Progresión |
+| 4 | Intensidad |
+
+La inscripción es única. Si hay una sesión activa, el detalle del programa solo permite continuarla;
+si no hay sesión activa, el botón de cada sesión la arranca y, si el programa no estaba inscrito, lo
+inscribe automáticamente. Las sesiones de programa también suman al contador global de fases.
+
 ## Arquitectura
 
 La aplicación separa dominio, datos, servicios y presentación. La regla de dependencias es:
 
 ```text
-pages -> services -> engine / db
+pages -> services / data -> engine / db
 ```
 
 - `src/engine/` contiene lógica de dominio pura: fases, planes, duraciones, progreso y equilibrio
   del constructor. No importa React ni Dexie.
 - `src/db/` define el esquema Dexie y las operaciones de datos.
 - `src/services/` orquesta casos de uso: sesión, registro de series, preferencias y actualizaciones.
-- `src/pages/` compone las pantallas y llama a los servicios.
-- `src/components/` reúne componentes compartidos, primitivas de interfaz y el constructor.
-- `src/data/` contiene el catálogo curado de ejercicios y la definición de la rutina base.
+- `src/pages/` compone las pantallas y llama a los servicios y datos.
+- `src/components/` reúne componentes compartidos, primitivas de interfaz, selectores de idioma y el
+  constructor.
+- `src/data/` contiene el catálogo de ejercicios, la definición de la rutina base, los programas y su
+  progreso local.
+- `src/i18n/` contiene el motor bilingüe offline: diccionarios tipados `es`/`en`, `LocaleProvider` y
+  `useI18n`.
 
-Las rutas se resuelven con `HashRouter`: Hoy (`/`), Sesión (`/session`), Resumen (`/summary`),
-Historial (`/history`) y Progreso (`/progress`).
+Las rutas se resuelven con `HashRouter`: Hoy (`/`), Programas (`/programs`), Detalle de programa
+(`/programs/:programId`), Sesión (`/session`), Resumen (`/summary`), Historial (`/history`), Progreso
+(`/progress`) y Perfil (`/profile`).
 
 ## Datos y privacidad
 
-- Toda la información se guarda en IndexedDB, en el propio dispositivo.
-- Las preferencias de equipo se guardan en `localStorage`.
+- El historial de sesiones y series se guarda en IndexedDB, en el propio dispositivo.
+- El perfil, las preferencias de equipo, el idioma y el progreso de programas se guardan en
+  `localStorage` (`morningforge.v2.profile`, `morningforge.v2.equipment`,
+  `morningforge.v2.locale` y `morningforge.v2.programs`).
+- Dexie solo guarda IDs y valores de dominio. Los textos se resuelven al renderizar, así que cambiar
+  de idioma no migra ni duplica datos. `programRef` vive solo en la sesión activa en memoria y nunca
+  se escribe en Dexie.
 - No hay cuentas, sincronización, analítica ni telemetría.
 - Solo puede existir una sesión activa. Al arrancar, cualquier sesión que haya quedado abierta se
   marca como abandonada y no cuenta para el progreso.
@@ -228,7 +273,7 @@ obligatorio: la OTA no añade código nativo ni permisos.
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "0.4.0",
   "url": "https://github.com/<owner>/<repo>/releases/latest/download/dist.zip"
 }
 ```
@@ -275,9 +320,10 @@ datos real. Cubre dominio, servicios, componentes y páginas. `pnpm build` ejecu
 │   ├── components/           Componentes compartidos y primitivas de UI
 │   │   ├── builder/          Constructor de entrenamientos
 │   │   └── ui/               Botones, barras y diálogos
-│   ├── data/                 Catálogo de ejercicios y rutina base
+│   ├── data/                 Catálogo de ejercicios, rutina base, programas y progreso
 │   ├── db/                   Esquema Dexie y repositorios
 │   ├── engine/               Lógica de dominio pura
+│   ├── i18n/                 Diccionarios es/en, LocaleProvider y useI18n
 │   ├── pages/                Pantallas de ruta
 │   └── services/             Casos de uso y servicios de aplicación
 ├── android/                  Proyecto nativo de Capacitor
@@ -290,9 +336,9 @@ datos real. Cubre dominio, servicios, componentes y páginas. `pnpm build` ejecu
 
 La aplicación es deliberadamente acotada:
 
-- Interfaz solo en español.
+- Interfaz bilingüe español/inglés, español por defecto.
 - Sin cuentas, nube, notas por sesión, pesos, RPE, notificaciones ni recordatorios.
-- Sin internacionalización ni temas claros.
+- Sin idiomas distintos de español e inglés ni temas claros.
 - Sin peticiones de red durante el uso normal, salvo la comprobación OTA descrita arriba.
 
 ## Licencia
