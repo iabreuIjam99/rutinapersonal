@@ -13,6 +13,12 @@ function phaseLabel(phaseId: SessionRecord['phaseId']): string {
   return phase?.label ?? phaseId
 }
 
+function workoutLabel(workoutKind: SessionRecord['workoutKind']): string {
+  if (workoutKind === 'program') return 'Programa de entrenamiento'
+  if (workoutKind === 'builder') return 'Entrenamiento personalizado'
+  return 'Rutina base'
+}
+
 export function HistoryPage() {
   const navigate = useNavigate()
   const [sessions, setSessions] = useState<SessionRecord[] | null>(null)
@@ -69,9 +75,7 @@ export function HistoryPage() {
           <div className="flex-1 min-w-0">
             <p className="text-ink-200 text-sm">{formatShortDate(session.date)}</p>
             <p className="text-ink-400 text-xs">{phaseLabel(session.phaseId)}</p>
-            <p className="text-ink-500 text-xs">
-              {session.workoutKind === 'builder' ? 'Entrenamiento personalizado' : 'Rutina base'}
-            </p>
+            <p className="text-ink-500 text-xs">{workoutLabel(session.workoutKind)}</p>
           </div>
           <p className="text-ink-50 text-sm font-medium shrink-0">
             {session.completedSets} series · {formatSessionDuration(session.durationSeconds)}

@@ -13,6 +13,8 @@ import type { ExerciseId } from '../data/routine'
 import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
 import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
+import { findNextProgramSession, loadProgramProgress } from '../data/programProgress'
+import { getProgram } from '../data/programs'
 import { loadDashboard } from '../services/sessionService'
 import { useSession } from '../services/SessionProvider'
 import type { DashboardData } from '../services/sessionService'
@@ -55,6 +57,54 @@ function QuickRoutineCard({
   )
 }
 
+function ProgramContinuationCard({
+  programTitle,
+  weekNumber,
+  sessionTitle,
+  hasLiveSession,
+  startError,
+  onStart,
+  onContinue,
+}: {
+  programTitle: string
+  weekNumber: number
+  sessionTitle: string
+  hasLiveSession: boolean
+  startError: boolean
+  onStart: () => void
+  onContinue: () => void
+}) {
+  return (
+    <section
+      aria-label="Programa en curso"
+      className="rounded-2xl border border-mint-500/50 bg-mint-500/10 p-4 space-y-3"
+    >
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-mint-500">
+          Programa activo
+        </p>
+        <h2 className="mt-1 text-lg font-bold text-ink-50">
+          {`Continuar programa: ${programTitle} · Sem. ${weekNumber} - ${sessionTitle}`}
+        </h2>
+      </div>
+      {hasLiveSession ? (
+        <BigButton size="xl" fullWidth onClick={onContinue}>
+          Continuar entrenamiento
+        </BigButton>
+      ) : (
+        <BigButton size="xl" fullWidth onClick={onStart}>
+          Continuar programa
+        </BigButton>
+      )}
+      {startError && (
+        <p role="alert" className="text-sm font-semibold text-ember-400">
+          No pudimos iniciar la sesión del programa
+        </p>
+      )}
+    </section>
+  )
+}
+
 export default function HomePage() {
   const { session, start } = useSession()
   const navigate = useNavigate()
@@ -62,6 +112,8 @@ export default function HomePage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [startError, setStartError] = useState(false)
   const [builderError, setBuilderError] = useState(false)
+  const [programStartError, setProgramStartError] = useState(false)
+  const [programProgress] = useState(() => loadProgramProgress())
   const [profile, setProfile] = useState<UserProfile | null>(() => loadUserProfile())
   const [hideOnboarding, setHideOnboarding] = useState(false)
 
@@ -87,6 +139,31 @@ export default function HomePage() {
   }, [])
 
   const hasLiveSession = session != null && session.status !== 'finished'
+
+  const activeProgram = programProgress.enrolledProgramId
+    ? getProgram(programProgress.enrolledProgramId)
+    : undefined
+  const nextProgramSession = activeProgram
+    ? findNextProgramSession(activeProgram, programProgress)
+    : null
+
+  const onStartProgram = async (): Promise<void> => {
+    if (hasLiveSession || !activeProgram || !nextProgramSession) return
+
+    setProgramStartError(false)
+    try {
+      await start({
+        workoutKind: 'program',
+        programRef: {
+          programId: activeProgram.id,
+          sessionId: nextProgramSession.session.id,
+        },
+      })
+      navigate('/session')
+    } catch {
+      setProgramStartError(true)
+    }
+  }
 
   const onStart = async (): Promise<void> => {
     setStartError(false)
@@ -142,6 +219,19 @@ export default function HomePage() {
       onContinue={onContinue}
     />
   )
+
+  const programCard =
+    activeProgram && nextProgramSession ? (
+      <ProgramContinuationCard
+        programTitle={activeProgram.title}
+        weekNumber={nextProgramSession.week.weekNumber}
+        sessionTitle={nextProgramSession.session.title}
+        hasLiveSession={hasLiveSession}
+        startError={programStartError}
+        onStart={() => void onStartProgram()}
+        onContinue={onContinue}
+      />
+    ) : null
 
   if (status === 'loading') {
     return (
@@ -211,6 +301,7 @@ export default function HomePage() {
       ) : null}
 
       {quickCard}
+      {programCard}
 
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4 space-y-3">
         <div className="flex items-center gap-3">

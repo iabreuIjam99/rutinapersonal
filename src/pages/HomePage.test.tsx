@@ -1,11 +1,16 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionContext, type SessionContextValue } from '../services/SessionProvider'
 import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { getPhase } from '../engine/phase'
 import type { ActiveSession } from '../engine/sessionReducer'
+import {
+  PROGRAM_PROGRESS_STORAGE_KEY,
+  programSessionKey,
+} from '../data/programProgress'
+import { getProgram } from '../data/programs'
 import HomePage from './HomePage'
 
 vi.mock('../services/sessionService', () => ({
@@ -100,6 +105,23 @@ const activeSession: ActiveSession = {
   finishedAt: null,
   restEndsAt: null,
   completed: [],
+}
+
+const enrolledProgramId = 'cuerpo-completo-casa'
+
+function seedEnrollment(completedSessionKeys: string[] = []): void {
+  localStorage.setItem(
+    PROGRAM_PROGRESS_STORAGE_KEY,
+    JSON.stringify({ enrolledProgramId, completedSessionKeys }),
+  )
+}
+
+function allProgramSessionKeys(): string[] {
+  const program = getProgram(enrolledProgramId)
+  if (!program) throw new Error('Programa de prueba no encontrado')
+  return program.weeks.flatMap((week) =>
+    week.sessions.map((session) => programSessionKey(program.id, session.id)),
+  )
 }
 
 beforeEach(() => {
@@ -339,5 +361,81 @@ describe('HomePage', () => {
     expect(screen.getByText(/IMC 24\.2 · Normal · Intenso recomendado/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Editar perfil' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Personaliza tu rutina' })).not.toBeInTheDocument()
+  })
+
+  test('con un programa inscrito y sesión pendiente muestra la tarjeta de continuación', async () => {
+    seedEnrollment()
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'Continuar programa: Cuerpo Completo en Casa · Sem. 1 - Full body suave',
+        ),
+      ).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar programa' }))
+
+    expect(mockStart).toHaveBeenCalledTimes(1)
+    expect(mockStart).toHaveBeenCalledWith({
+      workoutKind: 'program',
+      programRef: { programId: enrolledProgramId, sessionId: 'w1-s1' },
+    })
+    await waitFor(() => {
+      expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
+    })
+  })
+
+  test('con una sesión viva la tarjeta de programa ofrece continuar sin iniciar otra', async () => {
+    seedEnrollment()
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome({ session: activeSession })
+
+    const card = await screen.findByRole('region', { name: 'Programa en curso' })
+    const continueButton = within(card).getByRole('button', {
+      name: /continuar entrenamiento/i,
+    })
+
+    fireEvent.click(continueButton)
+
+    expect(mockStart).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
+    })
+  })
+
+  test('con todas las sesiones del programa completadas no muestra la tarjeta', async () => {
+    seedEnrollment(allProgramSessionKeys())
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    expect(screen.queryByText(/Continuar programa:/)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    ).toBeInTheDocument()
+  })
+
+  test('si el programa no puede iniciar, avisa y no navega', async () => {
+    seedEnrollment()
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    mockStart.mockRejectedValueOnce(new Error('quota'))
+    renderHome()
+
+    await waitFor(() =>
+      expect(screen.getByText(/Continuar programa:/)).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar programa' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('No pudimos iniciar la sesión del programa'),
+      ).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('session-probe')).not.toBeInTheDocument()
   })
 })

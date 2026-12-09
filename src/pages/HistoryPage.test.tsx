@@ -34,6 +34,19 @@ const sessionB: SessionRecord = {
   workoutKind: 'builder',
 }
 
+const programSession: SessionRecord = {
+  id: 's3',
+  date: '2026-12-05',
+  startedAt: 5,
+  finishedAt: 6,
+  phaseId: 'adaptacion',
+  status: 'completed',
+  totalSets: 13,
+  completedSets: 13,
+  durationSeconds: 480,
+  workoutKind: 'program',
+}
+
 function renderPage(initialEntries: string[] = ['/history']) {
   function HomeProbe() {
     return <div data-testid="home-probe">Inicio</div>
@@ -75,6 +88,15 @@ describe('HistoryPage', () => {
     expect(screen.getByText('13 series · 5 min')).toBeInTheDocument()
     expect(screen.getByText('10 series · 10 min')).toBeInTheDocument()
     expect(screen.getAllByText(/series ·/).length).toBe(2)
+  })
+
+  test('una sesión de programa se etiqueta como "Programa de entrenamiento"', async () => {
+    mockedLoadHistory.mockResolvedValue([programSession])
+    renderPage()
+
+    await waitFor(() => screen.getByText('5 dic'))
+    expect(screen.getByText('Programa de entrenamiento')).toBeInTheDocument()
+    expect(screen.queryByText('Rutina base')).not.toBeInTheDocument()
   })
 
   test('error de carga muestra mensaje y reintenta al hacer clic', async () => {
