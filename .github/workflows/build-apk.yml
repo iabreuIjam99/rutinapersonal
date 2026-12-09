@@ -6,14 +6,25 @@ on:
     branches:
       - master
       - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      # La OTA solo cambia los assets web. Para publicar una actualización real
+      # hay que subir "version" en package.json antes de hacer push.
+      VITE_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/update.json
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -51,3 +62,35 @@ jobs:
           name: morningforge-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package web bundle
+        run: |
+          cd dist
+          zip -r ../dist.zip .
+
+      - name: Generate update manifest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node -e "const fs = require('fs'); const repo = process.env.GITHUB_REPOSITORY; const version = process.env.VERSION; fs.writeFileSync('update.json', JSON.stringify({ version, url: 'https://github.com/' + repo + '/releases/latest/download/dist.zip' }, null, 2));"
+
+      - name: Publish release with OTA bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          # En un tag manual manda el tag; en un push de rama se crea v<version>.
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.version.outputs.version) }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            dist.zip
+            update.json
+            android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true
+          generate_release_notes: true

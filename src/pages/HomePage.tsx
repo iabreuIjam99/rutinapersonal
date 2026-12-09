@@ -4,6 +4,7 @@ import { Flame } from 'lucide-react'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { PhaseBadge } from '../components/PhaseBadge'
+import { UpdateBanner } from '../components/UpdateBanner'
 import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
 import { formatEstimate, greetingForHour } from '../engine/format'
 import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
@@ -112,6 +113,7 @@ export default function HomePage() {
   if (status === 'loading') {
     return (
       <div className="px-4 pt-6 space-y-4">
+        <UpdateBanner />
         <QuickRoutineCard
           hasLiveSession={hasLiveSession}
           startError={startError}
@@ -128,6 +130,7 @@ export default function HomePage() {
   if (status === 'error') {
     return (
       <div className="px-4 pt-6 space-y-4 text-center">
+        <UpdateBanner />
         <QuickRoutineCard
           hasLiveSession={hasLiveSession}
           startError={startError}
@@ -150,6 +153,8 @@ export default function HomePage() {
       <h1 className="text-xl font-semibold text-ink-50">
         {greetingForHour(new Date().getHours())}
       </h1>
+
+      <UpdateBanner />
 
       <QuickRoutineCard
         hasLiveSession={hasLiveSession}

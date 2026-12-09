@@ -68,3 +68,8 @@ export function abandonOpenSessions(now: number): Promise<number> {
     .equals('active')
     .modify({ status: 'abandoned', finishedAt: now });
 }
+
+// 9. hasActiveSession: true si existe una sesión en curso
+export function hasActiveSession(): Promise<boolean> {
+  return db.sessions.where('status').equals('active').count().then((count) => count > 0);
+}

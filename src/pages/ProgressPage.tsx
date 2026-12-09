@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CheckCircle2, Lock } from 'lucide-react'
 
 import { loadDashboard } from '../services/sessionService'
@@ -6,10 +6,39 @@ import type { DashboardData } from '../services/sessionService'
 import { PHASES, SESSIONS_PER_PHASE } from '../data/routine'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
+import { UpdateBanner } from '../components/UpdateBanner'
+import {
+  checkForUpdate,
+  getSnapshot,
+  subscribe,
+} from '../services/appUpdater'
+import type { UpdateStatus } from '../services/appUpdater'
+
+const updateButtonLabels: Record<UpdateStatus, string> = {
+  idle: 'Buscar actualización',
+  unsupported: 'Solo disponible en Android',
+  'not-configured': 'Actualizaciones no configuradas',
+  checking: 'Comprobando…',
+  downloading: 'Descargando…',
+  'up-to-date': 'Ya tienes la última versión',
+  ready: 'Actualización lista',
+  offline: 'Sin conexión',
+}
+
+const updateStatusMessages: Partial<Record<UpdateStatus, string>> = {
+  checking: 'Comprobando si hay una versión nueva…',
+  downloading: 'Descargando la nueva versión…',
+  'up-to-date': 'Ya tienes la última versión',
+  offline: 'Sin conexión. Inténtalo de nuevo.',
+  'not-configured': 'Configura VITE_UPDATE_URL para activar las actualizaciones.',
+  unsupported: 'Las actualizaciones OTA solo están disponibles en la app Android.',
+  ready: 'Nueva versión descargada. Aplícala cuando quieras.',
+}
 
 export function ProgressPage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
+  const updateState = useSyncExternalStore(subscribe, getSnapshot)
 
   const load = async (): Promise<void> => {
     setError(false)
@@ -39,6 +68,11 @@ export function ProgressPage() {
   if (data === null) {
     return <div className="text-ink-400">Cargando progreso</div>
   }
+
+  const updateBusy =
+    updateState.status === 'checking' || updateState.status === 'downloading'
+  const updateApplied = updateState.status === 'ready'
+  const updateMessage = updateStatusMessages[updateState.status]
 
   return (
     <div className="flex flex-col gap-4">
@@ -89,6 +123,28 @@ export function ProgressPage() {
           </div>
         )
       })}
+
+      <section
+        aria-label="Actualizaciones"
+        className="border-t border-ink-700 pt-4 flex flex-col gap-3"
+      >
+        <p className="text-ink-400 text-xs">Versión {updateState.currentVersion}</p>
+        <UpdateBanner />
+        <BigButton
+          variant="secondary"
+          size="lg"
+          fullWidth
+          disabled={updateBusy || updateApplied}
+          onClick={() => void checkForUpdate()}
+        >
+          {updateButtonLabels[updateState.status]}
+        </BigButton>
+        {updateMessage !== undefined && (
+          <p role="status" className="text-xs text-ink-400">
+            {updateMessage}
+          </p>
+        )}
+      </section>
     </div>
   )
 }

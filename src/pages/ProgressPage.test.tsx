@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ProgressPage } from './ProgressPage'
@@ -6,7 +6,28 @@ import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { PHASES } from '../data/routine'
 
+const updaterMock = vi.hoisted(() => ({
+  state: {
+    status: 'idle',
+    currentVersion: '0.1.0',
+    remoteVersion: null as string | null,
+  },
+  pending: null as { id: string; version: string } | null,
+  apply: vi.fn(
+    async (): Promise<'applied' | 'nothing' | 'blocked-session'> => 'applied',
+  ),
+}))
+
 vi.mock('../services/sessionService')
+
+vi.mock('../services/appUpdater', () => ({
+  getSnapshot: () => updaterMock.state,
+  subscribe: () => () => {},
+  checkForUpdate: vi.fn(async () => updaterMock.state),
+  applyPendingUpdate: updaterMock.apply,
+  getPendingUpdate: () => updaterMock.pending,
+  hasPendingUpdate: () => updaterMock.pending !== null,
+}))
 
 const mockedLoadDashboard = vi.mocked(loadDashboard)
 
@@ -35,6 +56,16 @@ function renderPage() {
     </MemoryRouter>
   )
 }
+
+beforeEach(() => {
+  updaterMock.state = {
+    status: 'idle',
+    currentVersion: '0.1.0',
+    remoteVersion: null,
+  }
+  updaterMock.pending = null
+  updaterMock.apply.mockClear()
+})
 
 describe('ProgressPage', () => {
   test('8 sesiones: adaptacion completada, progresión en curso, intensidad bloqueada', async () => {
@@ -81,5 +112,84 @@ describe('ProgressPage', () => {
     await waitFor(() => expect(mockedLoadDashboard).toHaveBeenCalledTimes(2))
     await waitFor(() => screen.getByText('Sesiones totales: 8'))
     expect(screen.queryByText('No pudimos leer el progreso')).not.toBeInTheDocument()
+  })
+
+  test('muestra la versión actual en la sección de actualizaciones', async () => {
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(screen.getByRole('region', { name: 'Actualizaciones' })).toBeInTheDocument()
+    expect(screen.getByText('Versión 0.1.0')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Buscar actualización' }),
+    ).toBeInTheDocument()
+  })
+
+  test('con estado ready muestra el banner para aplicar la nueva versión', async () => {
+    updaterMock.state = {
+      status: 'ready',
+      currentVersion: '0.1.0',
+      remoteVersion: '0.2.0',
+    }
+    updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Nueva versión 0.2.0 lista — Aplicar ahora',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  test('al pulsar aplicar llama a applyPendingUpdate', async () => {
+    updaterMock.state = {
+      status: 'ready',
+      currentVersion: '0.1.0',
+      remoteVersion: '0.2.0',
+    }
+    updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Nueva versión 0.2.0 lista — Aplicar ahora',
+      }),
+    )
+
+    await waitFor(() => expect(updaterMock.apply).toHaveBeenCalledTimes(1))
+  })
+
+  test('si aplicar está bloqueado por una sesión activa muestra el aviso', async () => {
+    updaterMock.state = {
+      status: 'ready',
+      currentVersion: '0.1.0',
+      remoteVersion: '0.2.0',
+    }
+    updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
+    updaterMock.apply.mockResolvedValueOnce('blocked-session')
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Nueva versión 0.2.0 lista — Aplicar ahora',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Termina o descarta la sesión para actualizar'),
+      ).toBeInTheDocument(),
+    )
   })
 })

@@ -17,6 +17,9 @@ importers:
       '@capacitor/haptics':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.1.0)
+      '@capgo/capacitor-updater':
+        specifier: ^9.0.6
+        version: 9.0.6(@capacitor/core@9.1.0)
       dexie:
         specifier: ^4.4.7
         version: 4.4.7
@@ -113,6 +116,11 @@ packages:
     resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
+
+  '@capgo/capacitor-updater@9.0.6':
+    resolution: {integrity: sha512-v8qDjvGUYcTMHnIJHyd+2Nka+JfxA3xWwXi4ZF+L48wb4XjgZVB1+1dhr1pCO99mAfsjw96K1MBNVQ929DWFyQ==}
+    peerDependencies:
+      '@capacitor/core': ^9.0.0
 
   '@exodus/bytes@1.16.0':
     resolution: {integrity: sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==}
@@ -1444,6 +1452,10 @@ snapshots:
       tslib: 2.9.1
 
   '@capacitor/haptics@9.0.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
+  '@capgo/capacitor-updater@9.0.6(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
 

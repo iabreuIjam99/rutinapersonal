@@ -7,6 +7,12 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#08090b',
   },
+  plugins: {
+    CapacitorUpdater: {
+      autoUpdate: false,
+      appReadyTimeout: 10000,
+    },
+  },
 }
 
 export default config

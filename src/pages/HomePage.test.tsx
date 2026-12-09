@@ -12,6 +12,27 @@ vi.mock('../services/sessionService', () => ({
   loadDashboard: vi.fn(),
 }))
 
+const updaterMock = vi.hoisted(() => ({
+  state: {
+    status: 'idle',
+    currentVersion: '0.1.0',
+    remoteVersion: null as string | null,
+  },
+  pending: null as { id: string; version: string } | null,
+  apply: vi.fn(
+    async (): Promise<'applied' | 'nothing' | 'blocked-session'> => 'applied',
+  ),
+}))
+
+vi.mock('../services/appUpdater', () => ({
+  getSnapshot: () => updaterMock.state,
+  subscribe: () => () => {},
+  checkForUpdate: vi.fn(async () => updaterMock.state),
+  applyPendingUpdate: updaterMock.apply,
+  getPendingUpdate: () => updaterMock.pending,
+  hasPendingUpdate: () => updaterMock.pending !== null,
+}))
+
 function SessionProbe() {
   return <div data-testid="session-probe">SESIÓN</div>
 }
@@ -86,6 +107,13 @@ beforeEach(() => {
   mockStart.mockReset()
   mockStart.mockResolvedValue(undefined)
   vi.mocked(loadDashboard).mockClear()
+  updaterMock.state = {
+    status: 'idle',
+    currentVersion: '0.1.0',
+    remoteVersion: null,
+  }
+  updaterMock.pending = null
+  updaterMock.apply.mockClear()
 })
 
 describe('HomePage', () => {
@@ -256,5 +284,27 @@ describe('HomePage', () => {
       expect(screen.getByText('No pudimos iniciar la sesión')).toBeInTheDocument()
     })
     expect(screen.queryByTestId('session-probe')).not.toBeInTheDocument()
+  })
+
+  test('con una actualización lista muestra el banner arriba y aplica al pulsar', async () => {
+    updaterMock.state = {
+      status: 'ready',
+      currentVersion: '0.1.0',
+      remoteVersion: '0.2.0',
+    }
+    updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    const applyButton = screen.getByRole('button', {
+      name: 'Nueva versión 0.2.0 lista — Aplicar ahora',
+    })
+    expect(applyButton).toBeInTheDocument()
+
+    fireEvent.click(applyButton)
+    await waitFor(() => expect(updaterMock.apply).toHaveBeenCalledTimes(1))
   })
 })
