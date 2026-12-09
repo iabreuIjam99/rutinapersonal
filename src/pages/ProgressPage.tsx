@@ -17,6 +17,7 @@ import type { MessageKey } from '../i18n/types'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { UpdateBanner } from '../components/UpdateBanner'
+import { LanguageSelector } from '../components/LanguageSelector'
 import {
   checkForUpdate,
   getSnapshot,
@@ -220,6 +221,7 @@ export function ProgressPage() {
         aria-label={t('progress.updates.aria')}
         className="border-t border-ink-700 pt-4 flex flex-col gap-3"
       >
+        <LanguageSelector />
         <p className="text-ink-400 text-xs">
           {t('progress.version', { version: updateState.currentVersion })}
         </p>

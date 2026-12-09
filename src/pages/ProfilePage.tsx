@@ -5,6 +5,7 @@ import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
 import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
+import { LanguageSelector } from '../components/LanguageSelector'
 
 function resolveFrom(state: unknown): string {
   if (state && typeof state === 'object' && 'from' in state) {
@@ -35,6 +36,9 @@ export function ProfilePage() {
         </BigButton>
       </div>
       <p className="text-sm text-ink-400">{t('profilePage.intro')}</p>
+      <div className="flex justify-end">
+        <LanguageSelector />
+      </div>
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
         <ProfileForm
           initialProfile={profile}

@@ -32,6 +32,19 @@ describe('ProfilePage', () => {
     expect(localStorage.getItem(USER_PROFILE_STORAGE_KEY)).toBeNull()
   })
 
+  it('muestra el selector de idioma junto al formulario', () => {
+    renderPage()
+
+    const group = screen.getByRole('group', { name: 'Idioma' })
+    expect(group).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Español' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('button', { name: 'English' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('guarda el perfil en localStorage y navega al origen', async () => {
     renderPage({ from: '/progress' })
 

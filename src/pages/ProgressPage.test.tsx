@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ProgressPage } from './ProgressPage'
 import { loadDashboard } from '../services/sessionService'
@@ -272,6 +272,19 @@ describe('ProgressPage', () => {
 
     expect(screen.getByRole('button', { name: 'Sin conexión' })).toBeInTheDocument()
     expect(screen.getByText('Sin conexión. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
+  test('muestra el selector de idioma junto a la versión', async () => {
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    const updates = screen.getByRole('region', { name: 'Actualizaciones' })
+    expect(within(updates).getByRole('group', { name: 'Idioma' })).toBeInTheDocument()
+    expect(
+      within(updates).getByRole('button', { name: 'Español' }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('con perfil guardado muestra resumen y enlace de edición', async () => {

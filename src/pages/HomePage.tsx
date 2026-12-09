@@ -5,6 +5,7 @@ import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { PhaseBadge } from '../components/PhaseBadge'
 import { UpdateBanner } from '../components/UpdateBanner'
+import { LanguageSelector } from '../components/LanguageSelector'
 import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
 import { ProfileForm } from '../components/ProfileForm'
 import { formatEstimate, greetingKeyForHour } from '../engine/format'
@@ -295,24 +296,27 @@ export default function HomePage() {
 
   return (
     <div className="pt-6 pb-4 px-4 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold text-ink-50">
-          {profile
-            ? t('home.greeting.withName', { greeting, name: profile.firstName })
-            : greeting}
-        </h1>
-        {profileBadge ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm text-ink-300">{profileBadge}</p>
-            <Link
-              to="/profile"
-              state={{ from: '/' }}
-              className="text-sm font-semibold text-ember-400 underline underline-offset-4"
-            >
-              {t('home.editProfile')}
-            </Link>
-          </div>
-        ) : null}
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold text-ink-50">
+            {profile
+              ? t('home.greeting.withName', { greeting, name: profile.firstName })
+              : greeting}
+          </h1>
+          {profileBadge ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-sm text-ink-300">{profileBadge}</p>
+              <Link
+                to="/profile"
+                state={{ from: '/' }}
+                className="text-sm font-semibold text-ember-400 underline underline-offset-4"
+              >
+                {t('home.editProfile')}
+              </Link>
+            </div>
+          ) : null}
+        </div>
+        <LanguageSelector variant="compact" />
       </div>
 
       <UpdateBanner />

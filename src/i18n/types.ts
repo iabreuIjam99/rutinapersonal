@@ -271,6 +271,9 @@ export type MessageKey =
   // ConfirmDialog
   | 'dialog.confirmDefault'
   | 'dialog.cancelDefault'
+  // LanguageSelector
+  | 'language.aria'
+  | 'language.toggle'
 
 export interface ExerciseText {
   name: string

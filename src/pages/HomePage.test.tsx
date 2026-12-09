@@ -469,6 +469,23 @@ describe('HomePage', () => {
     ).toBeInTheDocument()
   })
 
+  test('el selector compacto del encabezado cambia a inglés sin perder la pantalla', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar idioma' }))
+
+    expect(screen.getByText('Adaptation')).toBeInTheDocument()
+    expect(screen.getByText('Session 1 of 8')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Change language' }),
+    ).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
+  })
+
   test('si el programa no puede iniciar, avisa y no navega', async () => {
     seedEnrollment()
     vi.mocked(loadDashboard).mockResolvedValue(dashboardData)

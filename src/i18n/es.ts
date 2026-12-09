@@ -338,6 +338,9 @@ export const es: Dictionary = {
     // ConfirmDialog
     'dialog.confirmDefault': 'Abandonar sesión',
     'dialog.cancelDefault': 'Cancelar',
+    // LanguageSelector
+    'language.aria': 'Idioma',
+    'language.toggle': 'Cambiar idioma',
   },
   exercises: exerciseTexts(),
   programs: programTexts(),
