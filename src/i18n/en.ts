@@ -1,4 +1,394 @@
-import type { Dictionary } from './types'
+import type { ProgramId, ProgramLevel } from '../data/programs'
+import type {
+  EquipmentId,
+  ExerciseId,
+  ImpactLevel,
+  MuscleId,
+  PhaseId,
+} from '../data/routine'
+import type { BmiCategory } from '../engine/bmi'
+import type {
+  Dictionary,
+  ExerciseText,
+  PhaseText,
+  ProgramSessionText,
+  ProgramText,
+  ProgramWeekText,
+} from './types'
+
+interface EnglishProgramSeed {
+  title: string
+  tagline: string
+  description: string
+  goal: string
+  sessionTemplates: readonly ProgramSessionText[]
+}
+
+const WEEK_TEXTS: Record<1 | 2 | 3 | 4, ProgramWeekText> = {
+  1: {
+    title: 'Kickoff',
+    summary: 'Learn the pattern, breathe and prioritize technique.',
+  },
+  2: {
+    title: 'Consistency',
+    summary: 'Repeat without rushing; consistency rules.',
+  },
+  3: {
+    title: 'Progression',
+    summary: 'Add sets and control every rep.',
+  },
+  4: {
+    title: 'Strong finish',
+    summary: 'Consolidate the work and celebrate the cycle.',
+  },
+}
+
+function programText(seed: EnglishProgramSeed): ProgramText {
+  const { sessionTemplates, ...metadata } = seed
+  const sessions: Record<string, ProgramSessionText> = {}
+  for (const weekNumber of [1, 2, 3, 4] as const) {
+    sessionTemplates.forEach((template, index) => {
+      sessions[`w${weekNumber}-s${index + 1}`] = { ...template }
+    })
+  }
+  return { ...metadata, weeks: WEEK_TEXTS, sessions }
+}
+
+const EXERCISES: Record<ExerciseId, ExerciseText> = {
+  calentamiento: {
+    name: 'Warm-up (shoulders, hips, knees)',
+    hint: 'Shoulder, hip and knee mobility before loading',
+  },
+  'sentadilla-goblet': {
+    name: 'Goblet Squat (dumbbell/kettlebell)',
+    hint: 'Weight in front of your chest, knees out, lower to parallel',
+  },
+  'remo-una-mano': {
+    name: 'One-Arm Row (per side)',
+    hint: 'Rest one hand, pull the weight toward your hip without rotating your torso',
+  },
+  'press-suelo': {
+    name: 'Floor Press (dumbbells)',
+    hint: 'Dumbbells over your chest, elbows at 45 degrees, press without arching',
+  },
+  'flexiones-tabla': {
+    name: 'Table Push-ups (knees/incline)',
+    hint: 'Body in a line, knees or hands elevated if needed',
+  },
+  'plancha-core': {
+    name: 'Core Plank',
+    hint: 'Elbows under shoulders, body straight, brace your abs',
+  },
+  'rueda-abdominal': {
+    name: 'Ab Roller (short range)',
+    hint: 'Short range, roll without arching your back, return with your core',
+  },
+  'flexion-inclinada': {
+    name: 'Incline Push-up',
+    hint: 'Place your hands on a stable chair or sofa; lower with control and keep your body aligned.',
+  },
+  'flexion-abierta': {
+    name: 'Wide Push-up',
+    hint: 'Place your hands slightly wider than your shoulders and keep your abs tight.',
+  },
+  'remo-inclinado': {
+    name: 'Bent-Over Dumbbell Row',
+    hint: 'Hinge at the hips with a neutral back and drive your elbows back.',
+  },
+  'remo-kettlebell': {
+    name: 'Kettlebell Row',
+    hint: 'Brace on a stable chair; row without twisting your torso.',
+  },
+  superman: {
+    name: 'Lying Back Extension',
+    hint: 'Face down, gently lift your arms and legs without straining your lower back.',
+  },
+  'press-militar': {
+    name: 'Standing Military Press',
+    hint: 'Press the dumbbells overhead without arching your back.',
+  },
+  'elevacion-lateral': {
+    name: 'Lateral Raise',
+    hint: 'Raise the dumbbells to shoulder height with light weight and control.',
+  },
+  'elevacion-escapular': {
+    name: 'Scaption Raise',
+    hint: 'Raise the dumbbells diagonally in front of you without shrugging.',
+  },
+  'rotacion-externa': {
+    name: 'Shoulder External Rotation',
+    hint: 'Lie on your side and rotate your forearm up with your elbow tucked to your body.',
+  },
+  'apertura-banda': {
+    name: 'Band Pull-Apart',
+    hint: 'Hold the band in front of you and pull it apart while keeping your shoulders down.',
+  },
+  'curl-biceps': {
+    name: 'Biceps Curl',
+    hint: 'Keep your elbows close to your torso and curl the dumbbells without swinging.',
+  },
+  'curl-martillo': {
+    name: 'Hammer Curl',
+    hint: 'Keep your palms facing each other and control the lowering.',
+  },
+  'curl-alterno': {
+    name: 'Alternating Curl',
+    hint: 'Alternate arms and avoid using body momentum.',
+  },
+  'flexion-cerrada': {
+    name: 'Close-Grip Push-up',
+    hint: 'Bring your hands closer; if your wrist or elbow complains, return to a regular push-up.',
+  },
+  'extension-triceps': {
+    name: 'Standing Triceps Extension',
+    hint: 'Hold one dumbbell with both hands and extend your elbows without flaring them.',
+  },
+  'patada-triceps': {
+    name: 'Triceps Kickback',
+    hint: 'Lean your torso with a neutral back and extend your forearm without moving your elbow.',
+  },
+  'extension-triceps-tumbado': {
+    name: 'Lying Triceps Extension',
+    hint: 'Lying on the floor, bend and extend your elbows with control.',
+  },
+  cocoon: {
+    name: 'Cocoon Crunch',
+    hint: 'Lying face up, bring your knees and torso together with control; avoid pulling your neck.',
+  },
+  'bicho-muerto': {
+    name: 'Dead Bug',
+    hint: 'Alternate opposite arm and leg while keeping your lower back stable.',
+  },
+  'crunch-inverso': {
+    name: 'Reverse Crunch',
+    hint: 'Bring your knees toward your chest without swinging or pulling your neck.',
+  },
+  bicicleta: {
+    name: 'Bicycle Crunch',
+    hint: 'Slowly alternate opposite elbow and knee without straining your neck.',
+  },
+  'giro-ruso': {
+    name: 'Russian Twist',
+    hint: 'Rotate your torso through a short range without momentum; stop if your lower back complains.',
+  },
+  'inclinacion-lateral': {
+    name: 'Dumbbell Side Bend',
+    hint: 'Slide the dumbbell down your thigh and avoid leaning forward.',
+  },
+  sentadilla: {
+    name: 'Bodyweight Squat',
+    hint: 'Lower to a comfortable range and keep your weight spread across your whole foot.',
+  },
+  'sentadilla-mancuernas': {
+    name: 'Dumbbell Squat',
+    hint: 'Hold the dumbbells at your sides and lower with control.',
+  },
+  zancadas: {
+    name: 'Dumbbell Lunges',
+    hint: 'Take a comfortable step and control the descent; use support if you need balance.',
+  },
+  'sentadilla-bulgara': {
+    name: 'Bulgarian Split Squat',
+    hint: 'Rest your rear foot on a low, stable surface; lower only to a comfortable range.',
+  },
+  'subida-rodilla': {
+    name: 'Step-up with Knee Raise',
+    hint: 'Use a firm, low step; step up without momentum and keep your balance.',
+  },
+  'peso-muerto-rumano': {
+    name: 'Dumbbell Romanian Deadlift',
+    hint: 'Send your hips back, keep your back neutral and bring the weight close to your legs.',
+  },
+  'puente-una-pierna': {
+    name: 'Single-Leg Glute Bridge',
+    hint: 'Lift your hips without arching your back; switch sides equally.',
+  },
+  'puente-gluteo': {
+    name: 'Glute Bridge',
+    hint: 'Push through your heels and lift your hips without arching your lower back.',
+  },
+  'extension-cadera-banda': {
+    name: 'Band Hip Extension',
+    hint: 'Anchor the band safely and extend your hip without arching your back.',
+  },
+  'buenos-dias-banda': {
+    name: 'Band Good Morning',
+    hint: 'Step on the band, bring it over your shoulders and perform a controlled hip hinge.',
+  },
+}
+
+const PROGRAMS_TEXT: Record<ProgramId, ProgramText> = {
+  'cuerpo-completo-casa': programText({
+    title: 'Full Body at Home',
+    tagline: 'Base strength without complicated equipment.',
+    description:
+      'A three-day plan to move your whole body at home with dumbbells, a kettlebell and bodyweight. Short sessions and careful technique to start with confidence.',
+    goal: 'Build a foundation of strength and movement with 25-minute sessions.',
+    sessionTemplates: [
+      {
+        title: 'Gentle full body',
+        description:
+          'One complete pass through the basic patterns to wake up the whole body without rushing.',
+      },
+      {
+        title: 'Legs and core',
+        description: 'Work legs and midsection with controlled, stable movements.',
+      },
+      {
+        title: 'Upper body',
+        description:
+          'Rows, press and arms to close the week with mindful shoulders and back.',
+      },
+    ],
+  }),
+  'titan-core-espalda': programText({
+    title: 'Titan Core and Strong Back',
+    tagline: 'A back and core that support everything.',
+    description:
+      'Strengthen your back, core and hips with an anti-extension focus. Three low-impact days and precise movements to protect your lower back.',
+    goal: 'Gain core stability and a strong back with low impact.',
+    sessionTemplates: [
+      {
+        title: 'Stable core',
+        description: 'Plank, dead bug and cocoon to build deep stability.',
+      },
+      {
+        title: 'Strong back',
+        description:
+          'Rows and superman to wake up your back and protect your lower back.',
+      },
+      {
+        title: 'Anti-extension',
+        description: 'Control spinal extension with short, precise sets.',
+      },
+    ],
+  }),
+  'quema-metabolica-sin-saltos': programText({
+    title: 'No-Jump Metabolic Burn',
+    tagline: 'Metabolic cardio that looks after your knees.',
+    description:
+      'Four days of circuits and strength to raise your heart rate without impact. Alternate legs, glutes, upper body and core with dynamic but controlled sessions.',
+    goal: 'Improve metabolic conditioning while protecting your joints.',
+    sessionTemplates: [
+      {
+        title: 'Full-body circuit',
+        description:
+          'Chain push, pull and legs into a fluid circuit with no jumps.',
+      },
+      {
+        title: 'Legs and glutes',
+        description:
+          'Load and control for legs and glutes with sets that keep your heart rate up.',
+      },
+      {
+        title: 'Active upper body',
+        description: 'Rows, press and arms in a nimble block for the upper body.',
+      },
+      {
+        title: 'Core and gentle cardio',
+        description:
+          'Finish with a stable core and gentle movements that keep the rhythm.',
+      },
+    ],
+  }),
+  'fuerza-total-mancuernas': programText({
+    title: 'Total Dumbbell Strength',
+    tagline: 'More load, less rush.',
+    description:
+      'Four dumbbell and kettlebell strength sessions organized by push, pull and hinge. Increase volume progressively without neglecting technique.',
+    goal: 'Increase total strength with dumbbells four days a week.',
+    sessionTemplates: [
+      {
+        title: 'Push and legs',
+        description:
+          'Combine legs and pressing with medium loads and enough rest.',
+      },
+      {
+        title: 'Pull and hinge',
+        description:
+          'Work your back and posterior chain with rows and hip hinges.',
+      },
+      {
+        title: 'Full-body strength',
+        description:
+          'A complete day with squat, press and row to integrate strength.',
+      },
+      {
+        title: 'Upper and lower',
+        description:
+          'Split the work between upper and lower body with control and load.',
+      },
+    ],
+  }),
+  'empuje-tren-superior': programText({
+    title: 'Pressing and Upper Body',
+    tagline: 'Strong shoulders, safe pressing.',
+    description:
+      'Three sessions focused on pressing, back and shoulders with a push-up board and dumbbells. A friendly progression to build a balanced upper body.',
+    goal: 'Build pressing strength and shoulder health with three gentle days.',
+    sessionTemplates: [
+      {
+        title: 'Base pressing',
+        description:
+          'Learn to press with control using incline push-ups and presses.',
+      },
+      {
+        title: 'Back and arms',
+        description: 'Balance pressing with rows and direct arm work.',
+      },
+      {
+        title: 'Shoulders and core',
+        description:
+          'Raises, external rotation and core for healthy, stable shoulders.',
+      },
+    ],
+  }),
+}
+
+const PHASES_TEXT: Record<PhaseId, PhaseText> = {
+  adaptacion: { label: 'Adaptation', tagline: 'Learn technique with equipment' },
+  progresion: { label: 'Progression', tagline: 'More sets, same quality' },
+  intensidad: { label: 'Intensity', tagline: 'Consolidate strength and control' },
+}
+
+const PROGRAM_LEVELS_TEXT: Record<ProgramLevel, string> = {
+  Principiante: 'Beginner',
+  Intermedio: 'Intermediate',
+}
+
+const MUSCLES_TEXT: Record<MuscleId, string> = {
+  chest: 'Chest',
+  back: 'Back',
+  shoulders: 'Shoulders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  core: 'Abs',
+  quadriceps: 'Quadriceps',
+  'hamstrings-glutes': 'Hamstrings and glutes',
+}
+
+const EQUIPMENT_TEXT: Record<EquipmentId, string> = {
+  bodyweight: 'Bodyweight',
+  dumbbell: 'Dumbbells',
+  kettlebell: 'Kettlebell',
+  'pushup-board': 'Push-up board',
+  'ab-roller': 'Ab roller',
+  barbell: 'Barbell',
+  band: 'Resistance band',
+}
+
+const BMI_TEXT: Record<BmiCategory, string> = {
+  'bajo-peso': 'Underweight',
+  normal: 'Normal',
+  sobrepeso: 'Overweight',
+  obesidad: 'Obesity',
+}
+
+const IMPACT_TEXT: Record<ImpactLevel, string> = {
+  low: 'Low impact',
+  moderate: 'Moderate impact',
+  high: 'Intense',
+}
 
 export const en: Dictionary = {
   messages: {
@@ -85,17 +475,6 @@ export const en: Dictionary = {
     'equipment.optional': 'Optional',
     'equipment.optionalSuffix': '{name} (optional)',
     'equipment.selected': 'Selected',
-    // Muscle labels
-    'muscle.chest': 'Chest',
-    'muscle.back': 'Back',
-    'muscle.shoulders': 'Shoulders',
-    'muscle.biceps': 'Biceps',
-    'muscle.triceps': 'Triceps',
-    'muscle.core.builder': 'Abs/Core',
-    'muscle.core.selector': 'Abs',
-    'muscle.quadriceps': 'Quadriceps',
-    'muscle.hamstringsGlutes.builder': 'Hamstrings/Glutes',
-    'muscle.hamstringsGlutes.selector': 'Hamstrings and glutes',
     // MuscleSelector
     'muscles.title': 'Muscle groups',
     'muscles.body': 'Choose the muscles you want to work.',
@@ -279,4 +658,12 @@ export const en: Dictionary = {
     'dialog.confirmDefault': 'Discard session',
     'dialog.cancelDefault': 'Cancel',
   },
+  exercises: EXERCISES,
+  programs: PROGRAMS_TEXT,
+  programLevels: PROGRAM_LEVELS_TEXT,
+  phases: PHASES_TEXT,
+  muscles: MUSCLES_TEXT,
+  equipment: EQUIPMENT_TEXT,
+  bmi: BMI_TEXT,
+  impact: IMPACT_TEXT,
 }

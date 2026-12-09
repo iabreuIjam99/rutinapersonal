@@ -2,6 +2,13 @@ import type { EquipmentId, ExerciseId, ImpactLevel, PhaseId } from './routine'
 
 export type ProgramLevel = 'Principiante' | 'Intermedio'
 
+export type ProgramId =
+  | 'cuerpo-completo-casa'
+  | 'titan-core-espalda'
+  | 'quema-metabolica-sin-saltos'
+  | 'fuerza-total-mancuernas'
+  | 'empuje-tren-superior'
+
 export interface ProgramSession {
   id: string
   title: string
@@ -17,7 +24,7 @@ export interface ProgramWeek {
 }
 
 export interface TrainingProgram {
-  id: string
+  id: ProgramId
   title: string
   tagline: string
   description: string
@@ -43,7 +50,7 @@ interface ProgramSessionTemplate {
 }
 
 interface TrainingProgramSeed {
-  id: string
+  id: ProgramId
   title: string
   tagline: string
   description: string

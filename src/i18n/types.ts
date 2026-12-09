@@ -1,3 +1,13 @@
+import type { ProgramId, ProgramLevel } from '../data/programs'
+import type {
+  EquipmentId,
+  ExerciseId,
+  ImpactLevel,
+  MuscleId,
+  PhaseId,
+} from '../data/routine'
+import type { BmiCategory } from '../engine/bmi'
+
 export type Locale = 'es' | 'en'
 
 export const LOCALE_STORAGE_KEY = 'morningforge.v2.locale'
@@ -83,17 +93,6 @@ export type MessageKey =
   | 'equipment.optional'
   | 'equipment.optionalSuffix'
   | 'equipment.selected'
-  // Muscle labels
-  | 'muscle.chest'
-  | 'muscle.back'
-  | 'muscle.shoulders'
-  | 'muscle.biceps'
-  | 'muscle.triceps'
-  | 'muscle.core.builder'
-  | 'muscle.core.selector'
-  | 'muscle.quadriceps'
-  | 'muscle.hamstringsGlutes.builder'
-  | 'muscle.hamstringsGlutes.selector'
   // MuscleSelector
   | 'muscles.title'
   | 'muscles.body'
@@ -266,6 +265,43 @@ export type MessageKey =
   | 'dialog.confirmDefault'
   | 'dialog.cancelDefault'
 
+export interface ExerciseText {
+  name: string
+  hint: string
+}
+
+export interface ProgramWeekText {
+  title: string
+  summary: string
+}
+
+export interface ProgramSessionText {
+  title: string
+  description: string
+}
+
+export interface ProgramText {
+  title: string
+  tagline: string
+  description: string
+  goal: string
+  weeks: Record<1 | 2 | 3 | 4, ProgramWeekText>
+  sessions: Record<string, ProgramSessionText>
+}
+
+export interface PhaseText {
+  label: string
+  tagline: string
+}
+
 export interface Dictionary {
   messages: Record<MessageKey, string>
+  exercises: Record<ExerciseId, ExerciseText>
+  programs: Record<ProgramId, ProgramText>
+  programLevels: Record<ProgramLevel, string>
+  phases: Record<PhaseId, PhaseText>
+  muscles: Record<MuscleId, string>
+  equipment: Record<EquipmentId, string>
+  bmi: Record<BmiCategory, string>
+  impact: Record<ImpactLevel, string>
 }

@@ -1,4 +1,70 @@
-import type { Dictionary } from './types'
+import { EQUIPMENT_LABELS } from '../data/equipment'
+import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
+import { PROGRAMS } from '../data/programs'
+import type { ProgramId } from '../data/programs'
+import { PHASES } from '../data/routine'
+import type { ExerciseId, MuscleId } from '../data/routine'
+import { BMI_CATEGORY_LABELS, IMPACT_LABELS } from '../engine/bmi'
+import type {
+  Dictionary,
+  ExerciseText,
+  ProgramSessionText,
+  ProgramText,
+  ProgramWeekText,
+} from './types'
+
+function exerciseTexts(): Record<ExerciseId, ExerciseText> {
+  const texts = {} as Record<ExerciseId, ExerciseText>
+  for (const exercise of EXERCISE_CATALOG) {
+    texts[exercise.id] = { name: exercise.name, hint: exercise.hint }
+  }
+  return texts
+}
+
+function programTexts(): Record<ProgramId, ProgramText> {
+  const texts = {} as Record<ProgramId, ProgramText>
+  for (const program of PROGRAMS) {
+    const weeks = {} as Record<1 | 2 | 3 | 4, ProgramWeekText>
+    const sessions: Record<string, ProgramSessionText> = {}
+    for (const week of program.weeks) {
+      weeks[week.weekNumber] = { title: week.title, summary: week.summary }
+      for (const session of week.sessions) {
+        sessions[session.id] = {
+          title: session.title,
+          description: session.description,
+        }
+      }
+    }
+    texts[program.id] = {
+      title: program.title,
+      tagline: program.tagline,
+      description: program.description,
+      goal: program.goal,
+      weeks,
+      sessions,
+    }
+  }
+  return texts
+}
+
+function phaseTexts(): Dictionary['phases'] {
+  const texts = {} as Dictionary['phases']
+  for (const phase of PHASES) {
+    texts[phase.id] = { label: phase.label, tagline: phase.tagline }
+  }
+  return texts
+}
+
+const MUSCLE_LABELS: Record<MuscleId, string> = {
+  chest: 'Pecho',
+  back: 'Espalda',
+  shoulders: 'Hombros',
+  biceps: 'Bíceps',
+  triceps: 'Tríceps',
+  core: 'Abdominales',
+  quadriceps: 'Cuádriceps',
+  'hamstrings-glutes': 'Isquiotibiales y glúteos',
+}
 
 export const es: Dictionary = {
   messages: {
@@ -83,17 +149,6 @@ export const es: Dictionary = {
     'equipment.optional': 'Opcional',
     'equipment.optionalSuffix': '{name} (opcional)',
     'equipment.selected': 'Elegido',
-    // Muscle labels
-    'muscle.chest': 'Pecho',
-    'muscle.back': 'Espalda',
-    'muscle.shoulders': 'Hombros',
-    'muscle.biceps': 'Bíceps',
-    'muscle.triceps': 'Tríceps',
-    'muscle.core.builder': 'Abdomen/Core',
-    'muscle.core.selector': 'Abdominales',
-    'muscle.quadriceps': 'Cuádriceps',
-    'muscle.hamstringsGlutes.builder': 'Femorales/Glúteos',
-    'muscle.hamstringsGlutes.selector': 'Isquiotibiales y glúteos',
     // MuscleSelector
     'muscles.title': 'Grupos musculares',
     'muscles.body': 'Elige los músculos que quieres trabajar.',
@@ -277,4 +332,15 @@ export const es: Dictionary = {
     'dialog.confirmDefault': 'Abandonar sesión',
     'dialog.cancelDefault': 'Cancelar',
   },
+  exercises: exerciseTexts(),
+  programs: programTexts(),
+  programLevels: {
+    Principiante: 'Principiante',
+    Intermedio: 'Intermedio',
+  },
+  phases: phaseTexts(),
+  muscles: MUSCLE_LABELS,
+  equipment: EQUIPMENT_LABELS,
+  bmi: BMI_CATEGORY_LABELS,
+  impact: IMPACT_LABELS,
 }
