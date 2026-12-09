@@ -12,12 +12,19 @@ export type UpdateStatus =
   | 'up-to-date'
   | 'ready'
   | 'offline'
+  | 'not-found'
+  | 'http-error'
+  | 'invalid-payload'
+  | 'download-error'
 
 export interface UpdateState {
   status: UpdateStatus
   currentVersion: string
   remoteVersion: string | null
+  code: number | null
 }
+
+const HTTP_TIMEOUT_MS = 15_000
 
 interface ParsedVersion {
   major: number
@@ -150,7 +157,7 @@ export function compareVersions(a: string, b: string): number {
   return comparePrerelease(left.prerelease, right.prerelease)
 }
 
-export function parseUpdatePayload(
+export function readUpdatePayload(
   data: unknown,
 ): { version: string; url: string } | null {
   let value: unknown = data
@@ -184,6 +191,9 @@ export function parseUpdatePayload(
   return { version, url }
 }
 
+/** Alias histórico: el lector acepta objetos ya parseados o strings JSON crudos. */
+export const parseUpdatePayload = readUpdatePayload
+
 export function getCurrentVersion(): string {
   return typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'
 }
@@ -192,6 +202,7 @@ let state: UpdateState = {
   status: 'idle',
   currentVersion: getCurrentVersion(),
   remoteVersion: null,
+  code: null,
 }
 
 let pendingBundle: PendingBundle | null = null
@@ -199,7 +210,11 @@ let inFlight: Promise<UpdateState> | null = null
 const listeners = new Set<() => void>()
 
 function updateState(patch: Partial<UpdateState>): UpdateState {
-  state = { ...state, ...patch }
+  const nextState: UpdateState = { ...state, ...patch }
+  if (nextState.status !== 'http-error') {
+    nextState.code = null
+  }
+  state = nextState
   listeners.forEach((listener) => listener())
   return state
 }
@@ -239,32 +254,43 @@ async function runCheck(
   url: string,
   localVersion: string,
 ): Promise<UpdateState> {
-  try {
-    updateState({ status: 'checking', remoteVersion: null })
+  updateState({ status: 'checking', remoteVersion: null })
 
-    const response = await CapacitorHttp.get({
+  let response
+  try {
+    response = await CapacitorHttp.get({
       url,
-      connectTimeout: 5000,
-      readTimeout: 5000,
+      connectTimeout: HTTP_TIMEOUT_MS,
+      readTimeout: HTTP_TIMEOUT_MS,
       headers: { Accept: 'application/json' },
     })
+  } catch {
+    // Solo una excepción real de red/timeout del GET se considera "offline".
+    return updateState({ status: 'offline' })
+  }
 
-    if (response.status < 200 || response.status >= 300) {
-      return updateState({ status: 'offline' })
-    }
+  if (response.status === 404) {
+    return updateState({ status: 'not-found' })
+  }
 
-    const payload = parseUpdatePayload(response.data)
-    if (payload === null) {
-      return updateState({ status: 'offline' })
-    }
+  if (response.status < 200 || response.status >= 300) {
+    return updateState({ status: 'http-error', code: response.status })
+  }
 
-    updateState({ remoteVersion: payload.version })
+  const payload = readUpdatePayload(response.data)
+  if (payload === null) {
+    return updateState({ status: 'invalid-payload' })
+  }
 
-    if (compareVersions(payload.version, localVersion) <= 0) {
-      return updateState({ status: 'up-to-date' })
-    }
+  updateState({ remoteVersion: payload.version })
 
-    updateState({ status: 'downloading' })
+  if (compareVersions(payload.version, localVersion) <= 0) {
+    return updateState({ status: 'up-to-date' })
+  }
+
+  updateState({ status: 'downloading' })
+
+  try {
     const bundle = await CapacitorUpdater.download({
       url: payload.url,
       version: payload.version,
@@ -273,7 +299,7 @@ async function runCheck(
     pendingBundle = { id: bundle.id, version: bundle.version }
     return updateState({ status: 'ready' })
   } catch {
-    return updateState({ status: 'offline' })
+    return updateState({ status: 'download-error' })
   }
 }
 
@@ -373,6 +399,7 @@ export function __resetUpdateStateForTests(): void {
     status: 'idle',
     currentVersion: getCurrentVersion(),
     remoteVersion: null,
+    code: null,
   }
   pendingBundle = null
   inFlight = null

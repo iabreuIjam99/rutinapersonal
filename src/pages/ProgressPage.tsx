@@ -16,7 +16,7 @@ import {
   getSnapshot,
   subscribe,
 } from '../services/appUpdater'
-import type { UpdateStatus } from '../services/appUpdater'
+import type { UpdateState, UpdateStatus } from '../services/appUpdater'
 
 const updateButtonLabels: Record<UpdateStatus, string> = {
   idle: 'Buscar actualización',
@@ -27,6 +27,10 @@ const updateButtonLabels: Record<UpdateStatus, string> = {
   'up-to-date': 'Ya tienes la última versión',
   ready: 'Actualización lista',
   offline: 'Sin conexión',
+  'not-found': 'Actualización no encontrada (404)',
+  'http-error': 'Error del servidor',
+  'invalid-payload': 'Manifiesto inválido',
+  'download-error': 'No pudimos descargar',
 }
 
 const updateStatusMessages: Partial<Record<UpdateStatus, string>> = {
@@ -37,6 +41,19 @@ const updateStatusMessages: Partial<Record<UpdateStatus, string>> = {
   'not-configured': 'Configura VITE_UPDATE_URL para activar las actualizaciones.',
   unsupported: 'Las actualizaciones OTA solo están disponibles en la app Android.',
   ready: 'Nueva versión descargada. Aplícala cuando quieras.',
+  'not-found': 'Actualización no encontrada (404)',
+  'invalid-payload': 'Manifiesto inválido',
+  'download-error': 'No pudimos descargar la actualización. Inténtalo de nuevo.',
+}
+
+function httpErrorText(code: number | null): string {
+  return `Error del servidor (HTTP ${code ?? '?'})`
+}
+
+function updateButtonLabel(state: UpdateState): string {
+  return state.status === 'http-error'
+    ? httpErrorText(state.code)
+    : updateButtonLabels[state.status]
 }
 
 export function ProgressPage() {
@@ -77,7 +94,10 @@ export function ProgressPage() {
   const updateBusy =
     updateState.status === 'checking' || updateState.status === 'downloading'
   const updateApplied = updateState.status === 'ready'
-  const updateMessage = updateStatusMessages[updateState.status]
+  const updateMessage =
+    updateState.status === 'http-error'
+      ? httpErrorText(updateState.code)
+      : updateStatusMessages[updateState.status]
 
   const profileSummary = profile
     ? (() => {
@@ -177,7 +197,7 @@ export function ProgressPage() {
           disabled={updateBusy || updateApplied}
           onClick={() => void checkForUpdate()}
         >
-          {updateButtonLabels[updateState.status]}
+          {updateButtonLabel(updateState)}
         </BigButton>
         {updateMessage !== undefined && (
           <p role="status" className="text-xs text-ink-400">

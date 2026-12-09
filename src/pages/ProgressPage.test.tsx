@@ -11,6 +11,7 @@ const updaterMock = vi.hoisted(() => ({
     status: 'idle',
     currentVersion: '0.1.0',
     remoteVersion: null as string | null,
+    code: null as number | null,
   },
   pending: null as { id: string; version: string } | null,
   apply: vi.fn(
@@ -62,6 +63,7 @@ beforeEach(() => {
     status: 'idle',
     currentVersion: '0.1.0',
     remoteVersion: null,
+    code: null,
   }
   updaterMock.pending = null
   updaterMock.apply.mockClear()
@@ -132,6 +134,7 @@ describe('ProgressPage', () => {
       status: 'ready',
       currentVersion: '0.1.0',
       remoteVersion: '0.2.0',
+      code: null,
     }
     updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
     mockedLoadDashboard.mockResolvedValue(dashboard)
@@ -151,6 +154,7 @@ describe('ProgressPage', () => {
       status: 'ready',
       currentVersion: '0.1.0',
       remoteVersion: '0.2.0',
+      code: null,
     }
     updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
     mockedLoadDashboard.mockResolvedValue(dashboard)
@@ -172,6 +176,7 @@ describe('ProgressPage', () => {
       status: 'ready',
       currentVersion: '0.1.0',
       remoteVersion: '0.2.0',
+      code: null,
     }
     updaterMock.pending = { id: 'bundle-1', version: '0.2.0' }
     updaterMock.apply.mockResolvedValueOnce('blocked-session')
@@ -191,6 +196,82 @@ describe('ProgressPage', () => {
         screen.getByText('Termina o descarta la sesión para actualizar'),
       ).toBeInTheDocument(),
     )
+  })
+
+  test('404 muestra "Actualización no encontrada (404)"', async () => {
+    updaterMock.state = {
+      status: 'not-found',
+      currentVersion: '0.1.0',
+      remoteVersion: null,
+      code: null,
+    }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(
+      screen.getByRole('button', { name: 'Actualización no encontrada (404)' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Actualización no encontrada (404)').length,
+    ).toBeGreaterThanOrEqual(1)
+  })
+
+  test('error HTTP muestra el código del servidor', async () => {
+    updaterMock.state = {
+      status: 'http-error',
+      currentVersion: '0.1.0',
+      remoteVersion: null,
+      code: 503,
+    }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(
+      screen.getByRole('button', { name: 'Error del servidor (HTTP 503)' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Error del servidor (HTTP 503)').length,
+    ).toBeGreaterThanOrEqual(1)
+  })
+
+  test('manifiesto inválido muestra "Manifiesto inválido"', async () => {
+    updaterMock.state = {
+      status: 'invalid-payload',
+      currentVersion: '0.1.0',
+      remoteVersion: null,
+      code: null,
+    }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(
+      screen.getByRole('button', { name: 'Manifiesto inválido' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Manifiesto inválido').length,
+    ).toBeGreaterThanOrEqual(1)
+  })
+
+  test('offline solo muestra el aviso de conexión', async () => {
+    updaterMock.state = {
+      status: 'offline',
+      currentVersion: '0.1.0',
+      remoteVersion: null,
+      code: null,
+    }
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(screen.getByRole('button', { name: 'Sin conexión' })).toBeInTheDocument()
+    expect(screen.getByText('Sin conexión. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 
   test('con perfil guardado muestra resumen y enlace de edición', async () => {

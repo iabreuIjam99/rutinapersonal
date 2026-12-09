@@ -32,6 +32,7 @@ import {
   initAppUpdater,
   notifyReady,
   parseUpdatePayload,
+  readUpdatePayload,
 } from './appUpdater'
 import { addSession } from '../db/sessions.repo'
 import { resetDatabase } from '../db/testing'
@@ -100,6 +101,11 @@ describe('parseUpdatePayload', () => {
     expect(parseUpdatePayload(JSON.stringify(payload()))).toEqual(payload())
   })
 
+  test('readUpdatePayload acepta objeto y string JSON crudo', () => {
+    expect(readUpdatePayload(payload())).toEqual(payload())
+    expect(readUpdatePayload(JSON.stringify(payload()))).toEqual(payload())
+  })
+
   test('rechaza null, JSON inválido y campos vacíos', () => {
     expect(parseUpdatePayload(null)).toBeNull()
     expect(parseUpdatePayload('{')).toBeNull()
@@ -149,8 +155,8 @@ describe('checkForUpdate', () => {
 
     expect(mocks.httpGet).toHaveBeenCalledWith({
       url: UPDATE_URL,
-      connectTimeout: 5000,
-      readTimeout: 5000,
+      connectTimeout: 15000,
+      readTimeout: 15000,
       headers: { Accept: 'application/json' },
     })
     expect(mocks.download).toHaveBeenCalledWith({ url: BUNDLE_URL, version: '0.2.0' })
@@ -180,19 +186,52 @@ describe('checkForUpdate', () => {
     })
   })
 
-  test('status no 2xx o payload inválido devuelve offline', async () => {
-    mocks.httpGet.mockResolvedValueOnce({ status: 500, data: payload() })
-    await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
-      status: 'offline',
-    })
+  test('404 devuelve not-found', async () => {
+    mocks.httpGet.mockResolvedValueOnce({ status: 404, data: '' })
 
+    await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
+      status: 'not-found',
+    })
+    expect(mocks.download).not.toHaveBeenCalled()
+  })
+
+  test('un error HTTP >=400 devuelve http-error con el código', async () => {
+    mocks.httpGet.mockResolvedValueOnce({ status: 500, data: payload() })
+
+    await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
+      status: 'http-error',
+      code: 500,
+    })
+    expect(mocks.download).not.toHaveBeenCalled()
+  })
+
+  test('una redirección no seguida es http-error, no offline', async () => {
+    mocks.httpGet.mockResolvedValueOnce({ status: 302, data: '' })
+
+    await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
+      status: 'http-error',
+      code: 302,
+    })
+  })
+
+  test('un 200 con payload inválido devuelve invalid-payload', async () => {
     mocks.httpGet.mockResolvedValueOnce({
       status: 200,
       data: { version: '0.2.0', url: 'http://not-secure.example.com/dist.zip' },
     })
+
     await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
-      status: 'offline',
+      status: 'invalid-payload',
     })
+  })
+
+  test('un fallo de descarga no se reporta como offline', async () => {
+    mocks.download.mockRejectedValueOnce(new Error('download failed'))
+
+    const state = await checkForUpdate({ url: UPDATE_URL, version: LOCAL_VERSION })
+
+    expect(state.status).toBe('download-error')
+    expect(hasPendingUpdate()).toBe(false)
   })
 
   test('con un bundle pendiente no vuelve a descargar ni oculta el banner', async () => {
