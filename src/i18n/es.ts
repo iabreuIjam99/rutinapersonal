@@ -230,6 +230,9 @@ export const es: Dictionary = {
     'rest.secondsRemaining': '{count} segundos restantes',
     'rest.next': 'Siguiente: {name}',
     'rest.skip': 'Saltar descanso',
+    'rest.less': '−15 s',
+    'rest.more': '+15 s',
+    'rest.adjusted': 'Descanso ajustado: {clock}',
     // SummaryPage
     'summary.title': 'Sesión completada',
     'summary.duration': 'Duración',
@@ -306,6 +309,12 @@ export const es: Dictionary = {
     'profilePage.intro':
       'Tus datos se guardan solo en este dispositivo y se usan para recomendar el impacto de tus entrenamientos.',
     'profilePage.save': 'Guardar perfil',
+    'profilePage.rest.title': 'Descanso entre series',
+    'profilePage.rest.body':
+      'Elige cuánto quieres descansar entre series. «Automático» usa el descanso de tu fase actual.',
+    'restPreference.aria': 'Tiempo de descanso entre series',
+    'restPreference.auto': 'Automático',
+    'restPreference.seconds': '{seconds} s',
     // ProfileForm
     'profileForm.firstName': 'Nombre',
     'profileForm.lastName': 'Apellido',

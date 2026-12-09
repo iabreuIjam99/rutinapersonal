@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ProfilePage } from './ProfilePage'
 import { USER_PROFILE_STORAGE_KEY, loadUserProfile } from '../data/userProfile'
+import { REST_PREFERENCE_STORAGE_KEY, loadRestSeconds } from '../services/restPreferences'
 
 function renderPage(state?: unknown) {
   return render(
@@ -43,6 +44,19 @@ describe('ProfilePage', () => {
     expect(
       screen.getByRole('button', { name: 'English' }),
     ).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('guarda la preferencia de descanso entre series', () => {
+    renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: '45 s' }))
+    expect(loadRestSeconds()).toBe(45)
+    expect(localStorage.getItem(REST_PREFERENCE_STORAGE_KEY)).toBe(
+      JSON.stringify({ seconds: 45 }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Automático' }))
+    expect(loadRestSeconds()).toBeNull()
   })
 
   it('guarda el perfil en localStorage y navega al origen', async () => {

@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { KeepAwake } from '@capgo/capacitor-keep-awake'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 
 function nativeImpact(): boolean {
@@ -31,27 +32,91 @@ export function hapticRestEnd(): void {
   }
 }
 
-export async function requestWakeLock(): Promise<WakeLockSentinel | null> {
+// --- Pantalla encendida durante la sesión -------------------------------
+// En Android WebView navigator.wakeLock no existe, así que el plugin nativo
+// es la única vía fiable. En web se usa Screen Wake Lock, que el navegador
+// libera al ocultar la app: hay que readquirirlo al volver a visible.
+
+let webSentinel: WakeLockSentinel | null = null
+let webActive = false
+let visibilityHandler: (() => void) | null = null
+
+function hasWebWakeLock(): boolean {
   try {
-    if (navigator.wakeLock) {
-      const sentinel = await navigator.wakeLock.request('screen');
-      return sentinel;
-    }
-    return null;
+    return typeof navigator !== 'undefined' && navigator.wakeLock != null
   } catch {
-    return null;
+    return false
   }
 }
 
-export async function releaseWakeLock(
-  sentinel: WakeLockSentinel | null
-): Promise<void> {
-  if (sentinel == null) {
-    return;
-  }
+async function releaseSentinel(sentinel: WakeLockSentinel | null): Promise<void> {
+  if (sentinel == null) return
   try {
-    await sentinel.release();
+    await sentinel.release()
   } catch {
     // no-op
+  }
+}
+
+async function requestWebWakeLock(): Promise<void> {
+  if (!webActive || !hasWebWakeLock()) return
+  try {
+    const sentinel = await navigator.wakeLock.request('screen')
+    if (!webActive) {
+      await releaseSentinel(sentinel)
+      return
+    }
+    const previous = webSentinel
+    webSentinel = sentinel
+    if (previous != null && previous !== sentinel) {
+      await releaseSentinel(previous)
+    }
+  } catch {
+    // El navegador puede rechazar el lock; la sesión sigue usable.
+  }
+}
+
+export async function keepScreenAwake(): Promise<() => Promise<void>> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await KeepAwake.keepAwake()
+    } catch {
+      // La sesión sigue usable aunque el plugin falle.
+    }
+    let released = false
+    return async () => {
+      if (released) return
+      released = true
+      try {
+        await KeepAwake.allowSleep()
+      } catch {
+        // no-op
+      }
+    }
+  }
+
+  webActive = true
+  if (visibilityHandler == null && typeof document !== 'undefined') {
+    visibilityHandler = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWebWakeLock()
+      }
+    }
+    document.addEventListener('visibilitychange', visibilityHandler)
+  }
+  await requestWebWakeLock()
+
+  let released = false
+  return async () => {
+    if (released) return
+    released = true
+    webActive = false
+    if (visibilityHandler != null && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', visibilityHandler)
+      visibilityHandler = null
+    }
+    const sentinel = webSentinel
+    webSentinel = null
+    await releaseSentinel(sentinel)
   }
 }

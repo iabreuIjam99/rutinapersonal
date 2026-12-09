@@ -6,15 +6,14 @@ import type { SessionContextValue } from '../services/SessionProvider'
 import type { ActiveSession } from '../engine/sessionReducer'
 import { SessionPage } from './SessionPage'
 import { formatTarget } from '../engine/format'
-import { hapticTap } from '../services/deviceFeedback'
+import { hapticTap, keepScreenAwake } from '../services/deviceFeedback'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { LOCALE_STORAGE_KEY } from '../i18n/types'
 
 vi.mock('../services/deviceFeedback', () => ({
   hapticTap: vi.fn(),
   hapticRestEnd: vi.fn(),
-  requestWakeLock: vi.fn().mockResolvedValue(null),
-  releaseWakeLock: vi.fn().mockResolvedValue(undefined),
+  keepScreenAwake: vi.fn().mockResolvedValue(vi.fn()),
 }))
 
 function buildSession(overrides: Partial<ActiveSession> = {}): ActiveSession {
@@ -45,6 +44,7 @@ function buildSession(overrides: Partial<ActiveSession> = {}): ActiveSession {
     startedAt: Date.now(),
     finishedAt: null,
     restEndsAt: null,
+    restTotalSeconds: null,
     completed: [],
     ...overrides,
   }
@@ -57,6 +57,7 @@ function makeContext(overrides: Partial<SessionContextValue> = {}): SessionConte
     start: vi.fn().mockResolvedValue(undefined),
     completeSet: vi.fn().mockResolvedValue(undefined),
     skipRest: vi.fn(),
+    adjustRest: vi.fn(),
     finalize: vi.fn().mockResolvedValue(undefined),
     discard: vi.fn().mockResolvedValue(undefined),
     reset: vi.fn(),
@@ -116,6 +117,11 @@ describe('SessionPage', () => {
     expect(button).toHaveClass('min-h-[88px]')
   })
 
+  test('mantiene la pantalla encendida mientras dura la sesión', () => {
+    renderSession(makeContext({ session: buildSession() }))
+    expect(vi.mocked(keepScreenAwake)).toHaveBeenCalled()
+  })
+
   test('renderiza ejercicios del catálogo v2 y el total dinámico del plan', () => {
     const plan: ActiveSession['plan'] = [
       {
@@ -144,12 +150,56 @@ describe('SessionPage', () => {
 
   test('status resting muestra descanso, siguiente ejercicio y salta al hacer clic', () => {
     const skipRest = vi.fn()
-    const session = buildSession({ status: 'resting', restEndsAt: Date.now() + 90000, cursor: 0 })
+    const session = buildSession({
+      status: 'resting',
+      restEndsAt: Date.now() + 90000,
+      restTotalSeconds: 90,
+      cursor: 0,
+    })
     renderSession(makeContext({ session, skipRest }))
     expect(screen.getByText('Descanso')).toBeInTheDocument()
     expect(screen.getByText('Siguiente: Sentadilla Goblet (mancuerna/kettlebell)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Saltar descanso' }))
     expect(skipRest).toHaveBeenCalledTimes(1)
+  })
+
+  test('durante el descanso se puede sumar o restar 15 segundos', () => {
+    const adjustRest = vi.fn()
+    const session = buildSession({
+      status: 'resting',
+      restEndsAt: Date.now() + 90000,
+      restTotalSeconds: 90,
+      cursor: 0,
+    })
+    renderSession(makeContext({ session, adjustRest }))
+
+    fireEvent.click(screen.getByRole('button', { name: '+15 s' }))
+    expect(adjustRest).toHaveBeenCalledWith(15)
+    fireEvent.click(screen.getByRole('button', { name: '−15 s' }))
+    expect(adjustRest).toHaveBeenCalledWith(-15)
+  })
+
+  test('los ajustes de descanso se desactivan en los límites', () => {
+    const minSession = buildSession({
+      status: 'resting',
+      restEndsAt: Date.now() + 15000,
+      restTotalSeconds: 15,
+      cursor: 0,
+    })
+    const { unmount } = renderSession(makeContext({ session: minSession }))
+    expect(screen.getByRole('button', { name: '−15 s' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '+15 s' })).toBeEnabled()
+    unmount()
+
+    const maxSession = buildSession({
+      status: 'resting',
+      restEndsAt: Date.now() + 300000,
+      restTotalSeconds: 300,
+      cursor: 0,
+    })
+    renderSession(makeContext({ session: maxSession }))
+    expect(screen.getByRole('button', { name: '+15 s' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '−15 s' })).toBeEnabled()
   })
 
   test('"Salir" abre el diálogo y abandonar llama discard y navega a "/"', async () => {

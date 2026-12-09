@@ -20,6 +20,7 @@ function start(now = 0): ActiveSession {
 const complete = (now: number): SessionAction => ({ type: 'COMPLETE_SET', now })
 const skip = (now: number): SessionAction => ({ type: 'SKIP_REST', now })
 const tick = (now: number): SessionAction => ({ type: 'TICK', now })
+const adjust = (deltaSeconds: number): SessionAction => ({ type: 'ADJUST_REST', deltaSeconds })
 
 describe('sessionReducer', () => {
   describe('START', () => {
@@ -102,6 +103,7 @@ describe('sessionReducer', () => {
       expect(result.status).toBe('resting')
       expect(result.cursor).toBe(0)
       expect(result.restEndsAt).toBe(100 + FIRST_REST_MS)
+      expect(result.restTotalSeconds).toBe(plan[0]!.restAfterSeconds)
       expect(result.completed).toHaveLength(1)
       expect(result.completed[0]!.entry).toBe(plan[0])
       expect(result.completed[0]!.completedAt).toBe(100)
@@ -147,6 +149,7 @@ describe('sessionReducer', () => {
       expect(result.status).toBe('active')
       expect(result.cursor).toBe(1)
       expect(result.restEndsAt).toBeNull()
+      expect(result.restTotalSeconds).toBeNull()
     })
 
     it('se ignora en active', () => {
@@ -157,6 +160,62 @@ describe('sessionReducer', () => {
     it('se ignora en finished', () => {
       const finished: ActiveSession = { ...start(0), status: 'finished', finishedAt: 0 }
       expect(sessionReducer(finished, skip(0))).toBe(finished)
+    })
+  })
+
+  describe('ADJUST_REST', () => {
+    it('extiende el descanso en curso sin mover el cursor', () => {
+      const resting = sessionReducer(start(0), complete(100))!
+      const result = sessionReducer(resting, adjust(15))!
+
+      expect(result.status).toBe('resting')
+      expect(result.cursor).toBe(0)
+      expect(result.restTotalSeconds).toBe(resting.restTotalSeconds! + 15)
+      expect(result.restEndsAt).toBe(resting.restEndsAt! + 15_000)
+    })
+
+    it('acorta el descanso en curso', () => {
+      const resting = sessionReducer(start(0), complete(100))!
+      const result = sessionReducer(resting, adjust(-15))!
+
+      expect(result.restTotalSeconds).toBe(resting.restTotalSeconds! - 15)
+      expect(result.restEndsAt).toBe(resting.restEndsAt! - 15_000)
+    })
+
+    it('no baja del mínimo de 15 segundos', () => {
+      const resting: ActiveSession = {
+        ...sessionReducer(start(0), complete(100))!,
+        restTotalSeconds: 20,
+        restEndsAt: 20_000,
+      }
+      const result = sessionReducer(resting, adjust(-15))!
+
+      expect(result.restTotalSeconds).toBe(15)
+      expect(result.restEndsAt).toBe(15_000)
+    })
+
+    it('no supera el máximo de 300 segundos', () => {
+      const resting: ActiveSession = {
+        ...sessionReducer(start(0), complete(100))!,
+        restTotalSeconds: 295,
+        restEndsAt: 295_000,
+      }
+      const result = sessionReducer(resting, adjust(15))!
+
+      expect(result.restTotalSeconds).toBe(300)
+      expect(result.restEndsAt).toBe(300_000)
+    })
+
+    it('se ignora fuera de resting', () => {
+      const active = start(0)
+      expect(sessionReducer(active, adjust(15))).toBe(active)
+      const finished: ActiveSession = { ...active, status: 'finished', finishedAt: 0 }
+      expect(sessionReducer(finished, adjust(15))).toBe(finished)
+    })
+
+    it('se ignora con un delta no finito', () => {
+      const resting = sessionReducer(start(0), complete(100))!
+      expect(sessionReducer(resting, adjust(Number.NaN))).toBe(resting)
     })
   })
 
@@ -173,6 +232,7 @@ describe('sessionReducer', () => {
       expect(result.status).toBe('active')
       expect(result.cursor).toBe(1)
       expect(result.restEndsAt).toBeNull()
+      expect(result.restTotalSeconds).toBeNull()
     })
 
     it('muy después de restEndsAt avanza igualmente (throttling)', () => {

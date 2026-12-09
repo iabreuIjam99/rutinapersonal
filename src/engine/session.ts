@@ -1,6 +1,7 @@
 import { BASE_ROUTINE_IDS } from '../data/routine'
 import type { ExerciseId, ExerciseTarget, Phase } from '../data/routine'
 import { exerciseTargetForPhase } from '../data/exerciseCatalog'
+import { clampRestSeconds } from './rest'
 
 export const SECONDS_PER_REP = 3
 
@@ -16,6 +17,7 @@ export interface PlanEntry {
 export function buildSessionPlan(
   phase: Phase,
   exerciseIds: readonly ExerciseId[] = BASE_ROUTINE_IDS,
+  restSeconds = phase.restSeconds,
 ): PlanEntry[] {
   const entries: PlanEntry[] = []
 
@@ -34,14 +36,15 @@ export function buildSessionPlan(
     }
   }
 
-  // Set restAfterSeconds: phase.restSeconds for all except the global last
+  // Set restAfterSeconds: restSeconds for all except the global last
   const totalEntries = entries.length
+  const effectiveRest = clampRestSeconds(restSeconds)
   entries.forEach((entry, idx) => {
     if (idx === totalEntries - 1) {
       entry.restAfterSeconds = 0
       entry.isLastOfSession = true
     } else {
-      entry.restAfterSeconds = phase.restSeconds
+      entry.restAfterSeconds = effectiveRest
       entry.isLastOfSession = false
     }
   })

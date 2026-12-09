@@ -52,12 +52,13 @@ function record(plan: PlanEntry[], workoutKind?: WorkoutKind): SessionRecord {
 }
 
 function Probe() {
-  const { session, finalizeStatus, start, completeSet, skipRest, finalize, discard } = useSession()
+  const { session, finalizeStatus, start, completeSet, skipRest, adjustRest, finalize, discard } = useSession()
   return (
     <div>
       <span data-testid="status">{session?.status ?? 'none'}</span>
       <span data-testid="cursor">{session?.cursor ?? -1}</span>
       <span data-testid="sets">{session?.completed.length ?? 0}</span>
+      <span data-testid="rest-total">{session?.restTotalSeconds ?? 'none'}</span>
       <span data-testid="kind">{session?.workoutKind ?? 'none'}</span>
       <span data-testid="program">
         {session?.programRef
@@ -84,6 +85,8 @@ function Probe() {
       </button>
       <button onClick={() => void completeSet()}>complete</button>
       <button onClick={() => skipRest()}>skip</button>
+      <button onClick={() => adjustRest(15)}>adjust-up</button>
+      <button onClick={() => adjustRest(-100)}>adjust-down</button>
       <button onClick={() => void finalize()}>finalize</button>
       <button onClick={() => void discard()}>discard</button>
     </div>
@@ -159,6 +162,22 @@ describe('SessionProvider', () => {
     })
     expect(screen.getByTestId('program').textContent).toBe('cuerpo-completo-casa:w1-s1')
     expect(screen.getByTestId('kind').textContent).toBe('program')
+  })
+
+  it('adjustRest ajusta el descanso en curso y respeta el mínimo', async () => {
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+
+    fireEvent.click(screen.getByText('complete'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('resting'))
+    expect(screen.getByTestId('rest-total').textContent).toBe('90')
+
+    fireEvent.click(screen.getByText('adjust-up'))
+    expect(screen.getByTestId('rest-total').textContent).toBe('105')
+
+    fireEvent.click(screen.getByText('adjust-down'))
+    expect(screen.getByTestId('rest-total').textContent).toBe('15')
   })
 
   it('finalize pasa programRef a finalizeSession', async () => {

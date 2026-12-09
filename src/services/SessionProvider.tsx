@@ -27,6 +27,7 @@ export interface SessionContextValue {
   start(options?: Partial<SessionStartOptions>): Promise<void>
   completeSet(): Promise<void>
   skipRest(): void
+  adjustRest(deltaSeconds: number): void
   finalize(): Promise<void>
   discard(): Promise<void>
   reset(): void
@@ -98,6 +99,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         startedAt: record.startedAt,
         finishedAt: null,
         restEndsAt: null,
+        restTotalSeconds: null,
         completed: [],
         workoutKind: record.workoutKind,
         ...(programRef !== undefined ? { programRef } : {}),
@@ -149,6 +151,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [commit])
 
+  const adjustRest = useCallback((deltaSeconds: number): void => {
+    const current = sessionRef.current
+    if (current == null) {
+      return
+    }
+    const next = apply(current, { type: 'ADJUST_REST', deltaSeconds })
+    if (next !== current) {
+      commit(next)
+    }
+  }, [commit])
+
   const finalize = useCallback(async (): Promise<void> => {
     const current = sessionRef.current
     if (current == null || current.status !== 'finished') {
@@ -188,7 +201,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider
-      value={{ session, finalizeStatus, start, completeSet, skipRest, finalize, discard, reset }}
+      value={{ session, finalizeStatus, start, completeSet, skipRest, adjustRest, finalize, discard, reset }}
     >
       {children}
     </SessionContext.Provider>

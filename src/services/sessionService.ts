@@ -14,6 +14,7 @@ import { markProgramSessionCompleted } from '../data/programProgress';
 import { localDateKey } from '../engine/format';
 import { computeStreak } from '../engine/progress';
 import { buildSessionPlan, estimateSessionSeconds } from '../engine/session';
+import { loadRestSeconds } from './restPreferences';
 
 import {
   addSession,
@@ -47,6 +48,7 @@ export async function startSession(
 ): Promise<{ record: SessionRecord; plan: PlanEntry[] }> {
   const completedCount = await countCompletedSessions();
   const phase = resolvePhase(completedCount);
+  const preferredRest = loadRestSeconds();
 
   let plan: PlanEntry[];
   let phaseId: PhaseId;
@@ -63,7 +65,11 @@ export async function startSession(
     }
 
     phaseId = phaseIdForProgramWeek(resolved.week.weekNumber);
-    plan = buildSessionPlan(getPhase(phaseId), resolved.session.exerciseIds);
+    plan = buildSessionPlan(
+      getPhase(phaseId),
+      resolved.session.exerciseIds,
+      preferredRest ?? getPhase(phaseId).restSeconds,
+    );
     workoutKind = 'program';
   } else {
     // Sin selección explícita se mantiene la rutina base completa (v1).
@@ -71,7 +77,9 @@ export async function startSession(
       options.exerciseIds !== undefined && options.exerciseIds.length > 0
         ? options.exerciseIds
         : null;
-    plan = selectedIds ? buildSessionPlan(phase, selectedIds) : buildSessionPlan(phase);
+    plan = selectedIds
+      ? buildSessionPlan(phase, selectedIds, preferredRest ?? phase.restSeconds)
+      : buildSessionPlan(phase, undefined, preferredRest ?? phase.restSeconds);
 
     // Un plan elegido en el constructor es 'builder'; la base no escribe el campo.
     workoutKind = options.workoutKind ?? (selectedIds ? 'builder' : undefined);
@@ -149,7 +157,8 @@ export async function loadDashboard(now = Date.now()): Promise<DashboardData> {
   const streak = computeStreak(dates, localDateKey(now));
 
   const phase = resolvePhase(completedCount);
-  const plan = buildSessionPlan(phase);
+  const restSeconds = loadRestSeconds() ?? phase.restSeconds;
+  const plan = buildSessionPlan(phase, undefined, restSeconds);
   const estimateSeconds = estimateSessionSeconds(plan);
 
   const recent = await listRecentSessions(1);

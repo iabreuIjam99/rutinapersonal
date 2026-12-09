@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ProfileForm } from '../components/ProfileForm'
+import { RestTimePicker } from '../components/RestTimePicker'
 import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
+import { loadRestSeconds, saveRestSeconds } from '../services/restPreferences'
 import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 import { LanguageSelector } from '../components/LanguageSelector'
@@ -20,11 +22,17 @@ export function ProfilePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [profile] = useState<UserProfile | null>(() => loadUserProfile())
+  const [restSeconds, setRestSeconds] = useState<number | null>(() => loadRestSeconds())
   const from = resolveFrom(location.state)
 
   const handleSubmit = (next: UserProfile) => {
     saveUserProfile(next)
     navigate(from, { replace: true })
+  }
+
+  const handleRestChange = (seconds: number | null): void => {
+    saveRestSeconds(seconds)
+    setRestSeconds(seconds)
   }
 
   return (
@@ -45,6 +53,13 @@ export function ProfilePage() {
           submitLabel={t('profilePage.save')}
           onSubmit={handleSubmit}
         />
+      </section>
+      <section className="space-y-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+        <h2 className="text-lg font-semibold text-ink-50">
+          {t('profilePage.rest.title')}
+        </h2>
+        <p className="text-sm text-ink-400">{t('profilePage.rest.body')}</p>
+        <RestTimePicker value={restSeconds} onChange={handleRestChange} />
       </section>
     </div>
   )

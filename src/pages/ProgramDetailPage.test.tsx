@@ -83,6 +83,7 @@ function liveSession(): ActiveSession {
     startedAt: Date.now() - 60_000,
     finishedAt: null,
     restEndsAt: null,
+    restTotalSeconds: null,
     completed: [],
   }
 }

@@ -53,6 +53,7 @@ const providerValue = {
   start: mockStart,
   completeSet: vi.fn(),
   skipRest: vi.fn(),
+  adjustRest: vi.fn(),
   finalize: vi.fn(),
   discard: vi.fn(),
   reset: vi.fn(),
@@ -109,6 +110,7 @@ const activeSession: ActiveSession = {
   startedAt: Date.now() - 60_000,
   finishedAt: null,
   restEndsAt: null,
+  restTotalSeconds: null,
   completed: [],
 }
 

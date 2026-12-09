@@ -24,6 +24,7 @@ import {
   loadEquipmentSelection,
   saveEquipmentSelection,
 } from '../../services/equipmentPreferences'
+import { loadRestSeconds } from '../../services/restPreferences'
 import { ExerciseAnimator } from '../ExerciseAnimator'
 import { TechniqueSheet } from '../TechniqueSheet'
 import { BigButton } from '../ui/BigButton'
@@ -87,6 +88,9 @@ export function WorkoutBuilder({
   const [plan, setPlan] = useState<readonly ExerciseId[]>([])
   const [insufficientCount, setInsufficientCount] = useState<number | null>(null)
   const [impactLevel, setImpactLevel] = useState<ImpactLevel>(recommendedImpact)
+  const [effectiveRestSeconds] = useState(
+    () => loadRestSeconds() ?? phase.restSeconds,
+  )
   const [impactWarning, setImpactWarning] = useState<{
     count: number
     impactLevel: ImpactLevel
@@ -368,7 +372,7 @@ export function WorkoutBuilder({
                 <span>{dict.phases[phase.id].label}</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {t('builder.exercises.rest', { seconds: phase.restSeconds })}
+                  {t('builder.exercises.rest', { seconds: effectiveRestSeconds })}
                 </span>
               </p>
             </div>

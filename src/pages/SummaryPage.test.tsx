@@ -32,6 +32,7 @@ const finishedSession: ActiveSession = {
   startedAt: fixedNow - 16 * 60 * 1000,
   finishedAt: fixedNow - 1 * 60 * 1000,
   restEndsAt: null,
+  restTotalSeconds: null,
   completed: [
     { entry: makeEntry(1), completedAt: fixedNow },
     { entry: makeEntry(2), completedAt: fixedNow },
@@ -47,6 +48,7 @@ function renderPage(session: ActiveSession | null, finalizeStatus: SessionContex
     start: vi.fn(),
     completeSet: vi.fn(),
     skipRest: vi.fn(),
+    adjustRest: vi.fn(),
     finalize,
     discard: vi.fn(),
     reset,

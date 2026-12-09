@@ -556,6 +556,9 @@ export const en: Dictionary = {
     'rest.secondsRemaining': '{count} seconds left',
     'rest.next': 'Next: {name}',
     'rest.skip': 'Skip rest',
+    'rest.less': '−15 s',
+    'rest.more': '+15 s',
+    'rest.adjusted': 'Rest adjusted: {clock}',
     // SummaryPage
     'summary.title': 'Session completed',
     'summary.duration': 'Duration',
@@ -633,6 +636,12 @@ export const en: Dictionary = {
     'profilePage.intro':
       'Your data is stored only on this device and is used to recommend the impact of your workouts.',
     'profilePage.save': 'Save profile',
+    'profilePage.rest.title': 'Rest between sets',
+    'profilePage.rest.body':
+      'Choose how long you want to rest between sets. "Automatic" uses your current phase rest.',
+    'restPreference.aria': 'Rest time between sets',
+    'restPreference.auto': 'Automatic',
+    'restPreference.seconds': '{seconds} s',
     // ProfileForm
     'profileForm.firstName': 'First name',
     'profileForm.lastName': 'Last name',

@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation project(':capacitor-haptics')
+    implementation project(':capgo-capacitor-keep-awake')
     implementation project(':capgo-capacitor-updater')
 
 }

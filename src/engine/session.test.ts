@@ -134,9 +134,18 @@ describe('session.ts', () => {
       })
       expect(progression.at(-1)?.restAfterSeconds).toBe(0)
     })
+    it('usa el descanso indicado en lugar del de la fase', () => {
+      const plan = buildSessionPlan(PHASES[0]!, ['sentadilla-goblet'], 45)
+
+      expect(plan.slice(0, -1).every(({ restAfterSeconds }) => restAfterSeconds === 45)).toBe(true)
+      expect(plan.at(-1)?.restAfterSeconds).toBe(0)
+    })
   })
 
   describe('estimateSessionSeconds', () => {
+    it('refleja el descanso elegido por el usuario', () => {
+      expect(estimateSessionSeconds(buildSessionPlan(PHASES[0]!, undefined, 45))).toBe(820)
+    })
     it('fase adaptación es 1360', () => {
       expect(estimateSessionSeconds(buildSessionPlan(PHASES[0]!))).toBe(1360)
     })

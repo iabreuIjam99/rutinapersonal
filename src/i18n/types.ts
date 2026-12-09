@@ -170,6 +170,9 @@ export type MessageKey =
   | 'rest.secondsRemaining'
   | 'rest.next'
   | 'rest.skip'
+  | 'rest.less'
+  | 'rest.more'
+  | 'rest.adjusted'
   // SummaryPage
   | 'summary.title'
   | 'summary.duration'
@@ -241,6 +244,11 @@ export type MessageKey =
   | 'profilePage.back'
   | 'profilePage.intro'
   | 'profilePage.save'
+  | 'profilePage.rest.title'
+  | 'profilePage.rest.body'
+  | 'restPreference.aria'
+  | 'restPreference.auto'
+  | 'restPreference.seconds'
   // ProfileForm
   | 'profileForm.firstName'
   | 'profileForm.lastName'

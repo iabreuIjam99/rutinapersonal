@@ -10,15 +10,31 @@ import {
 } from '../db/sessions.repo'
 import { getProgramSession } from '../data/programs'
 import { PROGRAM_PROGRESS_STORAGE_KEY } from '../data/programProgress'
+import { saveRestSeconds } from './restPreferences'
 import type { ExerciseId } from '../data/routine'
 import type { SessionRecord } from '../db/types'
 import type { PlanEntry } from '../engine/session'
 import type { ActiveSession } from '../engine/sessionReducer'
 
 describe('MorningForge v1 - Session Service', () => {
-  beforeEach(resetDatabase)
+  beforeEach(async () => {
+    await resetDatabase()
+    localStorage.clear()
+  })
 
   describe('startSession', () => {
+    it('usa la preferencia de descanso guardada', async () => {
+      saveRestSeconds(45)
+      const { plan } = await startSession()
+
+      expect(plan.slice(0, -1).every(({ restAfterSeconds }) => restAfterSeconds === 45)).toBe(true)
+      expect(plan.at(-1)?.restAfterSeconds).toBe(0)
+    })
+
+    it('sin preferencia usa el descanso de la fase', async () => {
+      const { plan } = await startSession()
+      expect(plan[0]!.restAfterSeconds).toBe(90)
+    })
     it('with 0 completed sessions → phase adaptacion with 13 sets', async () => {
       const { record, plan } = await startSession()
       expect(record.phaseId).toBe('adaptacion')
@@ -146,6 +162,15 @@ describe('MorningForge v1 - Session Service', () => {
       expect(record.phaseId).toBe('intensidad')
       expect(record.workoutKind).toBe('program')
       expect(plan.length).toBeGreaterThan(0)
+      expect(plan[0]!.restAfterSeconds).toBe(60)
+    })
+
+    it('la preferencia sustituye el descanso de la semana del programa', async () => {
+      saveRestSeconds(45)
+      const { plan } = await startSession(Date.now(), {
+        programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w4-s1' },
+      })
+      expect(plan[0]!.restAfterSeconds).toBe(45)
     })
 
     it('rechaza un programRef inválido y no crea ninguna sesión', async () => {
@@ -177,6 +202,7 @@ describe('MorningForge v1 - Session Service', () => {
         startedAt: now - 60_000,
         finishedAt: now,
         restEndsAt: null,
+        restTotalSeconds: null,
         completed: plan.map((entry) => ({ entry, completedAt: now })),
         workoutKind: 'program',
         programRef,
@@ -207,6 +233,7 @@ describe('MorningForge v1 - Session Service', () => {
         startedAt: now - 60_000,
         finishedAt: now,
         restEndsAt: null,
+        restTotalSeconds: null,
         completed: plan.map((entry) => ({ entry, completedAt: now })),
         workoutKind: 'program',
         programRef,
@@ -327,6 +354,7 @@ describe('MorningForge v1 - Session Service', () => {
         startedAt: now - 300000, // 5 min ago
         finishedAt: null,
         restEndsAt: null,
+        restTotalSeconds: null,
         completed: plan.map((entry) => ({ entry, completedAt: now })),
       }
 
@@ -354,6 +382,7 @@ describe('MorningForge v1 - Session Service', () => {
         startedAt: Date.now(),
         finishedAt: null,
         restEndsAt: null,
+        restTotalSeconds: null,
         completed: [],
       }
 
@@ -405,6 +434,14 @@ describe('MorningForge v1 - Session Service', () => {
       expect(dashboard.streak).toBe(0)
       expect(dashboard.todayPlan).toHaveLength(13)
       expect(dashboard.lastSession).toBeNull()
+    })
+
+    it('la estimación refleja la preferencia de descanso guardada', async () => {
+      saveRestSeconds(45)
+      const dashboard = await loadDashboard(Date.now())
+
+      expect(dashboard.todayPlan[0]!.restAfterSeconds).toBe(45)
+      expect(dashboard.estimateSeconds).toBe(820)
     })
 
     it('no abandona una sesión abierta: el abandono ocurre solo al arrancar la app', async () => {

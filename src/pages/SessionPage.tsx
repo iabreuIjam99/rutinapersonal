@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { currentEntry } from '../engine/sessionReducer'
 import { formatTarget } from '../engine/format'
 import type { ExerciseId } from '../data/routine'
 import { useSession } from '../services/SessionProvider'
-import { hapticTap, requestWakeLock, releaseWakeLock } from '../services/deviceFeedback'
+import { hapticTap, keepScreenAwake } from '../services/deviceFeedback'
 import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
@@ -18,22 +18,31 @@ function exerciseSequence(plan: readonly { exerciseId: ExerciseId }[]): Exercise
 }
 
 export function SessionPage() {
-  const { session, completeSet, skipRest, discard } = useSession()
+  const { session, completeSet, skipRest, adjustRest, discard } = useSession()
   const { t, dict } = useI18n()
   const navigate = useNavigate()
-  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
   const [exitOpen, setExitOpen] = useState(false)
   const [exitError, setExitError] = useState(false)
   const [techOpen, setTechOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
-    requestWakeLock().then((sentinel) => {
-      wakeLockRef.current = sentinel
+    let cancelled = false
+    let release: (() => Promise<void>) | null = null
+
+    void keepScreenAwake().then((dispose) => {
+      if (cancelled) {
+        void dispose()
+        return
+      }
+      release = dispose
     })
+
     return () => {
-      releaseWakeLock(wakeLockRef.current)
-      wakeLockRef.current = null
+      cancelled = true
+      if (release != null) {
+        void release()
+      }
     }
   }, [])
 
@@ -90,7 +99,7 @@ export function SessionPage() {
     >
       <div data-testid="session-content" inert={techOpen}>
         {isResting ? (
-          <RestOverlay session={session} onSkip={skipRest} />
+          <RestOverlay session={session} onSkip={skipRest} onAdjust={adjustRest} />
         ) : (
           <>
             <ProgressBar value={session.cursor + 1} max={session.plan.length} />

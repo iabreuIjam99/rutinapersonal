@@ -1,7 +1,7 @@
 {
   "name": "morningforge",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "@capacitor/android": "^9.1.0",
     "@capacitor/core": "^9.1.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capgo/capacitor-keep-awake": "9.0.0",
     "@capgo/capacitor-updater": "^9.0.6",
     "dexie": "^4.4.7",
     "lucide-react": "^1.88.0",
