@@ -1,5 +1,6 @@
 import type { PlanEntry } from './session'
 import type { PhaseId, WorkoutKind } from '../data/routine'
+import type { ProgramRef } from '../data/programs'
 
 export type SessionStatus = 'active' | 'resting' | 'finished'
 
@@ -18,12 +19,14 @@ export interface ActiveSession {
   finishedAt: number | null // se fija al completar la última serie
   restEndsAt: number | null
   completed: SetCompletion[]
-  /** Ausente en la rutina base; 'builder' en los planes del constructor. */
+  /** Ausente en la rutina base; 'builder' en el constructor y 'program' en programas. */
   workoutKind?: WorkoutKind
+  /** Presente solo en sesiones que pertenecen a un programa de entrenamiento. */
+  programRef?: ProgramRef
 }
 
 export type SessionAction =
-  | { type: 'START'; sessionId: string; phaseId: PhaseId; plan: PlanEntry[]; now: number; workoutKind?: WorkoutKind }
+  | { type: 'START'; sessionId: string; phaseId: PhaseId; plan: PlanEntry[]; now: number; workoutKind?: WorkoutKind; programRef?: ProgramRef }
   | { type: 'COMPLETE_SET'; now: number }
   | { type: 'SKIP_REST'; now: number }
   | { type: 'TICK'; now: number }
@@ -47,14 +50,16 @@ export function sessionReducer(
         restEndsAt: null,
         completed: [],
         workoutKind: action.workoutKind,
+        ...(action.programRef !== undefined ? { programRef: action.programRef } : {}),
       }
     }
     return null
   }
 
   switch (action.type) {
-    case 'START':
+    case 'START': {
       // Estado existente reiniciado
+      const programRef = action.programRef ?? state.programRef
       return {
         sessionId: state.sessionId,
         phaseId: state.phaseId,
@@ -66,7 +71,9 @@ export function sessionReducer(
         restEndsAt: null,
         completed: [],
         workoutKind: action.workoutKind ?? state.workoutKind,
+        ...(programRef !== undefined ? { programRef } : {}),
       }
+    }
 
     case 'COMPLETE_SET': {
       const { now } = action

@@ -1,9 +1,15 @@
-import { getPhaseProgress, resolvePhase } from '../engine/phase';
+import { getPhase, getPhaseProgress, resolvePhase } from '../engine/phase';
 import type { PhaseProgress } from '../engine/phase';
 import type { SessionRecord, SetLog } from '../db/types';
 import type { ActiveSession } from '../engine/sessionReducer';
 import type { PlanEntry } from '../engine/session';
 import type { ExerciseId, PhaseId, WorkoutKind } from '../data/routine';
+import {
+  getProgramSession,
+  phaseIdForProgramWeek,
+} from '../data/programs';
+import type { ProgramRef } from '../data/programs';
+import { markProgramSessionCompleted } from '../data/programProgress';
 
 import { localDateKey } from '../engine/format';
 import { computeStreak } from '../engine/progress';
@@ -32,6 +38,7 @@ export interface DashboardData {
 export interface SessionStartOptions {
   exerciseIds: readonly ExerciseId[];
   workoutKind: WorkoutKind;
+  programRef?: ProgramRef;
 }
 
 export async function startSession(
@@ -41,23 +48,42 @@ export async function startSession(
   const completedCount = await countCompletedSessions();
   const phase = resolvePhase(completedCount);
 
-  // Sin selección explícita se mantiene la rutina base completa (v1).
-  const selectedIds =
-    options.exerciseIds !== undefined && options.exerciseIds.length > 0
-      ? options.exerciseIds
-      : null;
-  const plan = selectedIds ? buildSessionPlan(phase, selectedIds) : buildSessionPlan(phase);
+  let plan: PlanEntry[];
+  let phaseId: PhaseId;
+  let workoutKind: WorkoutKind | undefined;
 
-  // Un plan elegido en el constructor es 'builder'; la base no escribe el campo.
-  const workoutKind: WorkoutKind | undefined =
-    options.workoutKind ?? (selectedIds ? 'builder' : undefined);
+  if (options.programRef !== undefined) {
+    // Sesión de programa: la semana fija la fase y el catálogo fija los ejercicios.
+    const resolved = getProgramSession(
+      options.programRef.programId,
+      options.programRef.sessionId,
+    );
+    if (!resolved) {
+      throw new Error('Unknown program session');
+    }
+
+    phaseId = phaseIdForProgramWeek(resolved.week.weekNumber);
+    plan = buildSessionPlan(getPhase(phaseId), resolved.session.exerciseIds);
+    workoutKind = 'program';
+  } else {
+    // Sin selección explícita se mantiene la rutina base completa (v1).
+    const selectedIds =
+      options.exerciseIds !== undefined && options.exerciseIds.length > 0
+        ? options.exerciseIds
+        : null;
+    plan = selectedIds ? buildSessionPlan(phase, selectedIds) : buildSessionPlan(phase);
+
+    // Un plan elegido en el constructor es 'builder'; la base no escribe el campo.
+    workoutKind = options.workoutKind ?? (selectedIds ? 'builder' : undefined);
+    phaseId = phase.id;
+  }
 
   const record: SessionRecord = {
     id: crypto.randomUUID(),
     date: localDateKey(now),
     startedAt: now,
     finishedAt: null,
-    phaseId: phase.id,
+    phaseId,
     status: 'active',
     totalSets: plan.length,
     completedSets: 0,
@@ -94,6 +120,16 @@ export async function finalizeSession(session: ActiveSession, now = Date.now()):
     completedSets: session.completed.length,
     durationSeconds: Math.round(((session.finishedAt ?? now) - session.startedAt) / 1000),
   });
+
+  // El progreso del programa es secundario: se marca solo tras persistir la
+  // sesión y un fallo de almacenamiento nunca invalida la finalización.
+  if (session.programRef !== undefined) {
+    try {
+      markProgramSessionCompleted(session.programRef.programId, session.programRef.sessionId);
+    } catch {
+      // Ignorado intencionadamente.
+    }
+  }
 }
 
 export async function abandonSession(session: ActiveSession, now = Date.now()): Promise<void> {

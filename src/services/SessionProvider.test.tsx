@@ -59,6 +59,11 @@ function Probe() {
       <span data-testid="cursor">{session?.cursor ?? -1}</span>
       <span data-testid="sets">{session?.completed.length ?? 0}</span>
       <span data-testid="kind">{session?.workoutKind ?? 'none'}</span>
+      <span data-testid="program">
+        {session?.programRef
+          ? `${session.programRef.programId}:${session.programRef.sessionId}`
+          : 'none'}
+      </span>
       <span data-testid="finalize-status">{finalizeStatus}</span>
       <button onClick={() => void start()}>start</button>
       <button
@@ -67,6 +72,15 @@ function Probe() {
         }
       >
         start-builder
+      </button>
+      <button
+        onClick={() =>
+          void start({
+            programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w1-s1' },
+          })
+        }
+      >
+        start-program
       </button>
       <button onClick={() => void completeSet()}>complete</button>
       <button onClick={() => skipRest()}>skip</button>
@@ -128,6 +142,44 @@ describe('SessionProvider', () => {
     })
     expect(screen.getByTestId('kind').textContent).toBe('builder')
     expect(screen.getByTestId('cursor').textContent).toBe('0')
+  })
+
+  it('start expone programRef y workoutKind program en la sesión', async () => {
+    mockedStart.mockResolvedValueOnce({
+      record: record(fullPlan, 'program'),
+      plan: fullPlan,
+    })
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start-program'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+
+    expect(mockedStart).toHaveBeenCalledWith(expect.any(Number), {
+      programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w1-s1' },
+    })
+    expect(screen.getByTestId('program').textContent).toBe('cuerpo-completo-casa:w1-s1')
+    expect(screen.getByTestId('kind').textContent).toBe('program')
+  })
+
+  it('finalize pasa programRef a finalizeSession', async () => {
+    const lastOnly: PlanEntry[] = [
+      { ...fullPlan[0]!, isLastOfSession: true, restAfterSeconds: 0 },
+    ]
+    mockedStart.mockResolvedValueOnce({ record: record(lastOnly, 'program'), plan: lastOnly })
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start-program'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+    fireEvent.click(screen.getByText('complete'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('finished'))
+
+    fireEvent.click(screen.getByText('finalize'))
+    await waitFor(() => expect(mockedFinalize).toHaveBeenCalledTimes(1))
+    expect(mockedFinalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w1-s1' },
+      }),
+    )
   })
 
   it('completeSet persiste la serie y pasa a resting', async () => {

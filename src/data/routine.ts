@@ -46,7 +46,7 @@ export type ExerciseId =
   | 'buenos-dias-banda'
 
 export type PhaseId = 'adaptacion' | 'progresion' | 'intensidad'
-export type WorkoutKind = 'base' | 'builder'
+export type WorkoutKind = 'base' | 'builder' | 'program'
 export type ImpactLevel = 'low' | 'moderate' | 'high'
 
 export type EquipmentId =

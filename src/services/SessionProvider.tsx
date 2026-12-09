@@ -87,6 +87,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setFinalizeStatus('idle')
 
       const { record, plan } = await startSession(Date.now(), options)
+      const programRef = options?.programRef
 
       commit({
         sessionId: record.id,
@@ -99,6 +100,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         restEndsAt: null,
         completed: [],
         workoutKind: record.workoutKind,
+        ...(programRef !== undefined ? { programRef } : {}),
       })
     } finally {
       startingRef.current = false

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { resetDatabase } from '../db/testing'
 import { startSession, recordSet, finalizeSession, abandonSession, loadDashboard, loadHistory } from './sessionService'
 import { db } from '../db/db'
@@ -8,6 +8,8 @@ import {
   countCompletedByPhase,
   listRecentSessions,
 } from '../db/sessions.repo'
+import { getProgramSession } from '../data/programs'
+import { PROGRAM_PROGRESS_STORAGE_KEY } from '../data/programProgress'
 import type { ExerciseId } from '../data/routine'
 import type { SessionRecord } from '../db/types'
 import type { PlanEntry } from '../engine/session'
@@ -105,6 +107,125 @@ describe('MorningForge v1 - Session Service', () => {
 
       const saved = await db.sessions.get(record.id)
       expect(saved!.workoutKind).toBeUndefined()
+    })
+  })
+
+  describe('startSession con programa', () => {
+    const programRef = { programId: 'cuerpo-completo-casa', sessionId: 'w1-s1' } as const
+
+    beforeEach(() => {
+      localStorage.clear()
+    })
+
+    it('usa la fase de la semana, workoutKind program y los ejercicios del catálogo', async () => {
+      const now = new Date(2026, 11, 9, 8, 0, 0).getTime()
+      const { record, plan } = await startSession(now, {
+        programRef,
+        // El llamador no puede imponer los ejercicios de una sesión de programa.
+        exerciseIds: ['plancha-core'],
+      })
+
+      const programSession = getProgramSession(programRef.programId, programRef.sessionId)
+      expect(programSession).toBeDefined()
+
+      expect(record.phaseId).toBe('adaptacion')
+      expect(record.workoutKind).toBe('program')
+      expect(record.totalSets).toBe(plan.length)
+      expect([...new Set(plan.map((entry) => entry.exerciseId))]).toEqual(
+        programSession!.session.exerciseIds,
+      )
+
+      const saved = await db.sessions.get(record.id)
+      expect(saved).toMatchObject({ phaseId: 'adaptacion', workoutKind: 'program' })
+    })
+
+    it('una sesión de la semana 4 registra phaseId intensidad', async () => {
+      const { record, plan } = await startSession(Date.now(), {
+        programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w4-s1' },
+      })
+      expect(record.phaseId).toBe('intensidad')
+      expect(record.workoutKind).toBe('program')
+      expect(plan.length).toBeGreaterThan(0)
+    })
+
+    it('rechaza un programRef inválido y no crea ninguna sesión', async () => {
+      await expect(
+        startSession(Date.now(), {
+          programRef: { programId: 'no-existe', sessionId: 'w1-s1' },
+        }),
+      ).rejects.toThrow('Unknown program session')
+
+      await expect(
+        startSession(Date.now(), {
+          programRef: { programId: 'cuerpo-completo-casa', sessionId: 'w9-s9' },
+        }),
+      ).rejects.toThrow('Unknown program session')
+
+      expect(await db.sessions.count()).toBe(0)
+    })
+
+    it('finalizeSession marca la sesión completada del programa una sola vez', async () => {
+      const now = Date.now()
+      const { record, plan } = await startSession(now, { programRef })
+
+      const session: ActiveSession = {
+        sessionId: record.id,
+        phaseId: record.phaseId,
+        plan,
+        cursor: plan.length - 1,
+        status: 'finished',
+        startedAt: now - 60_000,
+        finishedAt: now,
+        restEndsAt: null,
+        completed: plan.map((entry) => ({ entry, completedAt: now })),
+        workoutKind: 'program',
+        programRef,
+      }
+
+      await finalizeSession(session, now)
+      await finalizeSession(session, now)
+
+      const saved = await db.sessions.get(record.id)
+      expect(saved!.status).toBe('completed')
+
+      const stored = JSON.parse(
+        localStorage.getItem(PROGRAM_PROGRESS_STORAGE_KEY) ?? '{}',
+      ) as { completedSessionKeys?: string[] }
+      expect(stored.completedSessionKeys).toEqual(['cuerpo-completo-casa:w1-s1'])
+    })
+
+    it('un fallo de almacenamiento de progreso no hace fallar la finalización', async () => {
+      const now = Date.now()
+      const { record, plan } = await startSession(now, { programRef })
+
+      const session: ActiveSession = {
+        sessionId: record.id,
+        phaseId: record.phaseId,
+        plan,
+        cursor: plan.length - 1,
+        status: 'finished',
+        startedAt: now - 60_000,
+        finishedAt: now,
+        restEndsAt: null,
+        completed: plan.map((entry) => ({ entry, completedAt: now })),
+        workoutKind: 'program',
+        programRef,
+      }
+
+      const setItem = vi
+        .spyOn(Storage.prototype, 'setItem')
+        .mockImplementation(() => {
+          throw new Error('quota')
+        })
+
+      try {
+        await expect(finalizeSession(session, now)).resolves.toBeUndefined()
+      } finally {
+        setItem.mockRestore()
+      }
+
+      const saved = await db.sessions.get(record.id)
+      expect(saved!.status).toBe('completed')
     })
   })
 

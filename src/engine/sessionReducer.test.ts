@@ -58,6 +58,36 @@ describe('sessionReducer', () => {
     it('sin workoutKind en START la sesión mantiene el campo ausente (base)', () => {
       expect(start(0).workoutKind).toBeUndefined()
     })
+
+    it('propaga programRef recibido en START', () => {
+      const programRef = { programId: 'cuerpo-completo-casa', sessionId: 'w1-s1' }
+      const session = sessionReducer(null, {
+        type: 'START',
+        sessionId: 'test-session',
+        phaseId: 'adaptacion',
+        plan,
+        now: 0,
+        programRef,
+      } as SessionAction)!
+      expect(session.programRef).toEqual(programRef)
+    })
+
+    it('sin programRef en START la sesión mantiene el campo ausente', () => {
+      expect(start(0).programRef).toBeUndefined()
+    })
+
+    it('START sobre estado existente propaga programRef', () => {
+      const programRef = { programId: 'titan-core-espalda', sessionId: 'w2-s3' }
+      const next = sessionReducer(start(0), {
+        type: 'START',
+        sessionId: 'test-session',
+        phaseId: 'adaptacion',
+        plan,
+        now: 100,
+        programRef,
+      } as SessionAction)!
+      expect(next.programRef).toEqual(programRef)
+    })
   })
 
   describe('COMPLETE_SET', () => {
