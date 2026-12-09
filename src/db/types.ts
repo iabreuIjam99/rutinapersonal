@@ -1,4 +1,5 @@
-import type { ExerciseId, PhaseId } from '../data/routine';
+import type { ExerciseId, PhaseId, WorkoutKind } from '../data/routine';
+export type { WorkoutKind } from '../data/routine';
 
 export type SessionRecordStatus = 'active' | 'completed' | 'abandoned';
 
@@ -12,6 +13,8 @@ export interface SessionRecord {
   totalSets: number;
   completedSets: number;
   durationSeconds: number;
+  /** Opcional: los registros v1 (anteriores al constructor) no lo tienen. */
+  workoutKind?: WorkoutKind;
 }
 
 export interface SetLog {

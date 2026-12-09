@@ -1,5 +1,5 @@
 import type { PlanEntry } from './session'
-import type { PhaseId } from '../data/routine'
+import type { PhaseId, WorkoutKind } from '../data/routine'
 
 export type SessionStatus = 'active' | 'resting' | 'finished'
 
@@ -18,10 +18,12 @@ export interface ActiveSession {
   finishedAt: number | null // se fija al completar la última serie
   restEndsAt: number | null
   completed: SetCompletion[]
+  /** Ausente en la rutina base; 'builder' en los planes del constructor. */
+  workoutKind?: WorkoutKind
 }
 
 export type SessionAction =
-  | { type: 'START'; sessionId: string; phaseId: PhaseId; plan: PlanEntry[]; now: number }
+  | { type: 'START'; sessionId: string; phaseId: PhaseId; plan: PlanEntry[]; now: number; workoutKind?: WorkoutKind }
   | { type: 'COMPLETE_SET'; now: number }
   | { type: 'SKIP_REST'; now: number }
   | { type: 'TICK'; now: number }
@@ -44,6 +46,7 @@ export function sessionReducer(
         finishedAt: null,
         restEndsAt: null,
         completed: [],
+        workoutKind: action.workoutKind,
       }
     }
     return null
@@ -62,6 +65,7 @@ export function sessionReducer(
         finishedAt: null,
         restEndsAt: null,
         completed: [],
+        workoutKind: action.workoutKind ?? state.workoutKind,
       }
 
     case 'COMPLETE_SET': {

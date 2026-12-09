@@ -3,7 +3,7 @@ import type { PhaseProgress } from '../engine/phase';
 import type { SessionRecord, SetLog } from '../db/types';
 import type { ActiveSession } from '../engine/sessionReducer';
 import type { PlanEntry } from '../engine/session';
-import type { PhaseId } from '../data/routine';
+import type { ExerciseId, PhaseId, WorkoutKind } from '../data/routine';
 
 import { localDateKey } from '../engine/format';
 import { computeStreak } from '../engine/progress';
@@ -29,10 +29,28 @@ export interface DashboardData {
   lastSession: SessionRecord | null;
 }
 
-export async function startSession(now = Date.now()): Promise<{ record: SessionRecord; plan: PlanEntry[] }> {
+export interface SessionStartOptions {
+  exerciseIds: readonly ExerciseId[];
+  workoutKind: WorkoutKind;
+}
+
+export async function startSession(
+  now = Date.now(),
+  options: Partial<SessionStartOptions> = {},
+): Promise<{ record: SessionRecord; plan: PlanEntry[] }> {
   const completedCount = await countCompletedSessions();
   const phase = resolvePhase(completedCount);
-  const plan = buildSessionPlan(phase);
+
+  // Sin selección explícita se mantiene la rutina base completa (v1).
+  const selectedIds =
+    options.exerciseIds !== undefined && options.exerciseIds.length > 0
+      ? options.exerciseIds
+      : null;
+  const plan = selectedIds ? buildSessionPlan(phase, selectedIds) : buildSessionPlan(phase);
+
+  // Un plan elegido en el constructor es 'builder'; la base no escribe el campo.
+  const workoutKind: WorkoutKind | undefined =
+    options.workoutKind ?? (selectedIds ? 'builder' : undefined);
 
   const record: SessionRecord = {
     id: crypto.randomUUID(),
@@ -44,6 +62,7 @@ export async function startSession(now = Date.now()): Promise<{ record: SessionR
     totalSets: plan.length,
     completedSets: 0,
     durationSeconds: 0,
+    ...(workoutKind !== undefined ? { workoutKind } : {}),
   };
 
   await addSession(record);

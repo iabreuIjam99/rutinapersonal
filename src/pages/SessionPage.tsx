@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { currentEntry } from '../engine/sessionReducer'
 import { formatTarget } from '../engine/format'
-import { EXERCISES } from '../data/routine'
+import type { ExerciseId } from '../data/routine'
+import { getExercise } from '../data/exerciseCatalog'
 import { useSession } from '../services/SessionProvider'
 import { hapticTap, requestWakeLock, releaseWakeLock } from '../services/deviceFeedback'
 import { BigButton } from '../components/ui/BigButton'
@@ -12,10 +13,8 @@ import { ExerciseIcon } from '../components/ExerciseIcon'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { TechniqueSheet } from '../components/TechniqueSheet'
 
-const EXERCISE_COUNT = EXERCISES.length
-
-function exercisePosition(exerciseId: string): number {
-  return EXERCISES.findIndex((exercise) => exercise.id === exerciseId) + 1
+function exerciseSequence(plan: readonly { exerciseId: ExerciseId }[]): ExerciseId[] {
+  return [...new Set(plan.map(({ exerciseId }) => exerciseId))]
 }
 
 export function SessionPage() {
@@ -23,6 +22,7 @@ export function SessionPage() {
   const navigate = useNavigate()
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
   const [exitOpen, setExitOpen] = useState(false)
+  const [exitError, setExitError] = useState(false)
   const [techOpen, setTechOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
 
@@ -48,10 +48,11 @@ export function SessionPage() {
     return <Navigate to="/" replace />
   }
 
-  const exercise = EXERCISES.find((exercise) => exercise.id === entry.exerciseId)
-  const name = exercise?.name ?? ''
-  const hint = exercise?.hint ?? ''
-  const position = exercisePosition(entry.exerciseId)
+  const exercise = getExercise(entry.exerciseId)
+  const name = exercise.name
+  const hint = exercise.hint
+  const sequence = exerciseSequence(session.plan)
+  const position = sequence.indexOf(entry.exerciseId) + 1
   const isResting = session.status === 'resting'
 
   const handleCompleteSet = async (): Promise<void> => {
@@ -69,8 +70,14 @@ export function SessionPage() {
   }
 
   const handleConfirmExit = async (): Promise<void> => {
-    await discard()
-    navigate('/', { replace: true })
+    setExitError(false)
+    try {
+      await discard()
+      navigate('/', { replace: true })
+    } catch {
+      setExitOpen(false)
+      setExitError(true)
+    }
   }
 
   return (
@@ -85,7 +92,7 @@ export function SessionPage() {
           <>
             <ProgressBar value={session.cursor + 1} max={session.plan.length} />
             <h2 className="mt-4 text-sm font-semibold text-ink-400">
-              Ejercicio {position} de {EXERCISE_COUNT} · Serie {entry.setNumber} de {entry.setsTotal}
+              Ejercicio {position} de {sequence.length} · Serie {entry.setNumber} de {entry.setsTotal}
             </h2>
             <div className="mt-8 flex items-center justify-center">
               <div className="bg-ember-500/15 text-ember-400 rounded-full flex items-center justify-center w-24 h-24">
@@ -130,6 +137,11 @@ export function SessionPage() {
                 Salir
               </BigButton>
             </div>
+            {exitError && (
+              <p role="alert" className="mt-3 text-center text-sm font-semibold text-ember-400">
+                No pudimos abandonar la sesión. Inténtalo de nuevo.
+              </p>
+            )}
           </>
         )}
       </div>

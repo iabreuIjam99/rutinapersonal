@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ActiveSession } from '../engine/sessionReducer'
 import { formatClock } from '../engine/format'
-import { EXERCISES } from '../data/routine'
+import { getExercise } from '../data/exerciseCatalog'
 import { CountdownRing } from './CountdownRing'
 import { BigButton } from './ui/BigButton'
-
-const EXERCISE_NAMES: Record<string, string> = Object.fromEntries(
-  EXERCISES.map((exercise) => [exercise.id, exercise.name])
-)
 
 export function RestOverlay({ session, onSkip }: { session: ActiveSession; onSkip: () => void }) {
   const restEndsAt = session.restEndsAt ?? 0
@@ -35,7 +31,7 @@ export function RestOverlay({ session, onSkip }: { session: ActiveSession; onSki
 
   const total = totalRef.current ?? remaining
   const nextEntry = session.plan[session.cursor + 1]
-  const nextName = nextEntry ? EXERCISE_NAMES[nextEntry.exerciseId] : ''
+  const nextName = nextEntry ? getExercise(nextEntry.exerciseId).name : ''
   const finished = remaining <= 0
 
   return (

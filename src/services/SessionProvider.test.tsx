@@ -7,7 +7,8 @@ import { hapticRestEnd } from './deviceFeedback'
 import { PHASES } from '../data/routine'
 import { buildSessionPlan } from '../engine/session'
 import type { PlanEntry } from '../engine/session'
-import type { SessionRecord } from '../db/types'
+import type { SessionRecord, WorkoutKind } from '../db/types'
+import { abandonOpenSessions } from '../db/sessions.repo'
 
 vi.mock('./sessionService', () => ({
   startSession: vi.fn(),
@@ -35,8 +36,8 @@ const mockedHapticRestEnd = vi.mocked(hapticRestEnd)
 
 const fullPlan = buildSessionPlan(PHASES[0]!)
 
-function record(plan: PlanEntry[]): SessionRecord {
-  return {
+function record(plan: PlanEntry[], workoutKind?: WorkoutKind): SessionRecord {
+  const base: SessionRecord = {
     id: 'sess-1',
     date: '2026-12-07',
     startedAt: 1000,
@@ -47,6 +48,7 @@ function record(plan: PlanEntry[]): SessionRecord {
     completedSets: 0,
     durationSeconds: 0,
   }
+  return workoutKind === undefined ? base : { ...base, workoutKind }
 }
 
 function Probe() {
@@ -56,8 +58,16 @@ function Probe() {
       <span data-testid="status">{session?.status ?? 'none'}</span>
       <span data-testid="cursor">{session?.cursor ?? -1}</span>
       <span data-testid="sets">{session?.completed.length ?? 0}</span>
+      <span data-testid="kind">{session?.workoutKind ?? 'none'}</span>
       <span data-testid="finalize-status">{finalizeStatus}</span>
       <button onClick={() => void start()}>start</button>
+      <button
+        onClick={() =>
+          void start({ exerciseIds: ['plancha-core'], workoutKind: 'builder' })
+        }
+      >
+        start-builder
+      </button>
       <button onClick={() => void completeSet()}>complete</button>
       <button onClick={() => skipRest()}>skip</button>
       <button onClick={() => void finalize()}>finalize</button>
@@ -95,6 +105,29 @@ describe('SessionProvider', () => {
     await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
     expect(screen.getByTestId('cursor').textContent).toBe('0')
     expect(mockedStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('al montar abandona las sesiones que quedaron activas de una ejecución anterior', () => {
+    render(<Probe />, { wrapper })
+
+    expect(abandonOpenSessions).toHaveBeenCalledTimes(1)
+    expect(abandonOpenSessions).toHaveBeenCalledWith(expect.any(Number))
+  })
+
+  it('start pasa las opciones del constructor y expone workoutKind en la sesión', async () => {
+    const builderPlan = buildSessionPlan(PHASES[0]!, ['plancha-core'])
+    mockedStart.mockResolvedValueOnce({ record: record(builderPlan, 'builder'), plan: builderPlan })
+
+    render(<Probe />, { wrapper })
+    fireEvent.click(screen.getByText('start-builder'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'))
+
+    expect(mockedStart).toHaveBeenCalledWith(expect.any(Number), {
+      exerciseIds: ['plancha-core'],
+      workoutKind: 'builder',
+    })
+    expect(screen.getByTestId('kind').textContent).toBe('builder')
+    expect(screen.getByTestId('cursor').textContent).toBe('0')
   })
 
   it('completeSet persiste la serie y pasa a resting', async () => {

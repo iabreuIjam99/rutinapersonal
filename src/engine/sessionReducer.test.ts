@@ -42,6 +42,22 @@ describe('sessionReducer', () => {
       expect(sessionReducer(null, tick(0))).toBeNull()
       expect(sessionReducer(null, { type: 'RESET' })).toBeNull()
     })
+
+    it('propaga workoutKind recibido en START', () => {
+      const session = sessionReducer(null, {
+        type: 'START',
+        sessionId: 'test-session',
+        phaseId: 'adaptacion',
+        plan,
+        now: 0,
+        workoutKind: 'builder',
+      } as SessionAction)!
+      expect(session.workoutKind).toBe('builder')
+    })
+
+    it('sin workoutKind en START la sesión mantiene el campo ausente (base)', () => {
+      expect(start(0).workoutKind).toBeUndefined()
+    })
   })
 
   describe('COMPLETE_SET', () => {

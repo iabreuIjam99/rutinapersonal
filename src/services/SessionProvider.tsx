@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ActiveSession, SessionAction } from '../engine/sessionReducer'
 
 import { startSession, recordSet, finalizeSession, abandonSession } from './sessionService'
+import type { SessionStartOptions } from './sessionService'
 import { abandonOpenSessions } from '../db/sessions.repo'
 import { hapticRestEnd } from './deviceFeedback'
 
@@ -23,7 +24,7 @@ export function useSession(): SessionContextValue {
 export interface SessionContextValue {
   session: ActiveSession | null
   finalizeStatus: FinalizeStatus
-  start(): Promise<void>
+  start(options?: Partial<SessionStartOptions>): Promise<void>
   completeSet(): Promise<void>
   skipRest(): void
   finalize(): Promise<void>
@@ -76,7 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id)
   }, [commit])
 
-  const start = useCallback(async (): Promise<void> => {
+  const start = useCallback(async (options?: Partial<SessionStartOptions>): Promise<void> => {
     if (startingRef.current) {
       return
     }
@@ -85,7 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       finalizedRef.current = false
       setFinalizeStatus('idle')
 
-      const { record, plan } = await startSession(Date.now())
+      const { record, plan } = await startSession(Date.now(), options)
 
       commit({
         sessionId: record.id,
@@ -97,6 +98,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         finishedAt: null,
         restEndsAt: null,
         completed: [],
+        workoutKind: record.workoutKind,
       })
     } finally {
       startingRef.current = false

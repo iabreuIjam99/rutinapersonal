@@ -2,7 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { resetDatabase } from '../db/testing'
 import { startSession, recordSet, finalizeSession, abandonSession, loadDashboard, loadHistory } from './sessionService'
 import { db } from '../db/db'
-import { addSession } from '../db/sessions.repo'
+import {
+  addSession,
+  countCompletedSessions,
+  countCompletedByPhase,
+  listRecentSessions,
+} from '../db/sessions.repo'
+import type { ExerciseId } from '../data/routine'
+import type { SessionRecord } from '../db/types'
 import type { PlanEntry } from '../engine/session'
 import type { ActiveSession } from '../engine/sessionReducer'
 
@@ -52,6 +59,92 @@ describe('MorningForge v1 - Session Service', () => {
       const { record, plan } = await startSession()
       expect(record.phaseId).toBe('intensidad')
       expect(plan).toHaveLength(19)
+    })
+
+    it('con exerciseIds crea el plan elegido en orden, con su totalSets y workoutKind builder', async () => {
+      const now = new Date(2026, 11, 9, 8, 0, 0).getTime()
+      const exerciseIds: readonly ExerciseId[] = [
+        'plancha-core',
+        'sentadilla-goblet',
+        'flexiones-tabla',
+      ]
+
+      const { record, plan } = await startSession(now, { exerciseIds, workoutKind: 'builder' })
+
+      // Orden del constructor: bloques de series por ejercicio, en el orden recibido
+      expect(plan.map((entry) => entry.exerciseId)).toEqual([
+        'plancha-core',
+        'plancha-core',
+        'sentadilla-goblet',
+        'sentadilla-goblet',
+        'flexiones-tabla',
+        'flexiones-tabla',
+      ])
+      expect(record.status).toBe('active')
+      expect(record.totalSets).toBe(plan.length)
+      expect(record.totalSets).toBe(6)
+      expect(record.workoutKind).toBe('builder')
+      expect(record.startedAt).toBe(now)
+
+      const saved = await db.sessions.get(record.id)
+      expect(saved).toMatchObject({ status: 'active', totalSets: 6, workoutKind: 'builder' })
+    })
+
+    it('con exerciseIds y sin workoutKind explícito asume builder', async () => {
+      const { record } = await startSession(Date.now(), {
+        exerciseIds: ['sentadilla-goblet'],
+      })
+      expect(record.workoutKind).toBe('builder')
+      expect(record.totalSets).toBe(2)
+    })
+
+    it('sin opciones mantiene la rutina base y no escribe workoutKind (registro v1 intacto)', async () => {
+      const { record, plan } = await startSession()
+      expect(plan).toHaveLength(13)
+      expect(record.workoutKind).toBeUndefined()
+
+      const saved = await db.sessions.get(record.id)
+      expect(saved!.workoutKind).toBeUndefined()
+    })
+  })
+
+  describe('conteo de sesiones y workoutKind', () => {
+    it('cuenta todas las completed sin importar workoutKind, incluidas las v1 sin campo', async () => {
+      const base: Omit<SessionRecord, 'id'> = {
+        date: '2026-12-07',
+        startedAt: 1_000,
+        finishedAt: 2_000,
+        phaseId: 'adaptacion',
+        status: 'completed',
+        totalSets: 13,
+        completedSets: 13,
+        durationSeconds: 1_360,
+      }
+      await addSession({ id: 'v1', ...base })
+      await addSession({ id: 'base-1', ...base, workoutKind: 'base' })
+      await addSession({ id: 'builder-1', ...base, workoutKind: 'builder' })
+      await addSession({
+        id: 'abandoned-builder',
+        ...base,
+        status: 'abandoned',
+        finishedAt: null,
+        workoutKind: 'builder',
+      })
+
+      expect(await countCompletedSessions()).toBe(3)
+      expect((await countCompletedByPhase()).adaptacion).toBe(3)
+      expect((await listRecentSessions(10)).map(({ id }) => id).sort()).toEqual([
+        'base-1',
+        'builder-1',
+        'v1',
+      ])
+
+      const dashboard = await loadDashboard(new Date(2026, 11, 7, 12, 0, 0).getTime())
+      expect(dashboard.completedSessions).toBe(3)
+      expect(dashboard.completedByPhase.adaptacion).toBe(3)
+
+      // Un registro v1 (sin workoutKind) se sigue leyendo sin problemas
+      expect((await db.sessions.get('v1'))!.workoutKind).toBeUndefined()
     })
   })
 

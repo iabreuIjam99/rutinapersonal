@@ -4,7 +4,7 @@ export function ExerciseSvg({ className }: { className?: string }) {
       data-testid="exercise-svg"
       viewBox="0 0 120 120"
       role="img"
-      aria-label="Figura animada de calentamiento"
+      aria-label="Demostración de técnica"
       className={className}
       stroke="currentColor"
       strokeWidth={6}

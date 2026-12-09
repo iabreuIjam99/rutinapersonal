@@ -1,15 +1,6 @@
-import {
-  Activity,
-  ArrowDownUp,
-  Disc3,
-  Dumbbell,
-  Hand,
-  MoveDownRight,
-  Timer,
-  type LucideIcon,
-} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
-export type ExerciseId =
+export type BaseExerciseId =
   | 'calentamiento'
   | 'sentadilla-goblet'
   | 'remo-una-mano'
@@ -18,11 +9,85 @@ export type ExerciseId =
   | 'plancha-core'
   | 'rueda-abdominal'
 
+export type ExerciseId =
+  | BaseExerciseId
+  | 'flexion-inclinada'
+  | 'flexion-abierta'
+  | 'remo-inclinado'
+  | 'remo-kettlebell'
+  | 'superman'
+  | 'press-militar'
+  | 'elevacion-lateral'
+  | 'elevacion-escapular'
+  | 'rotacion-externa'
+  | 'apertura-banda'
+  | 'curl-biceps'
+  | 'curl-martillo'
+  | 'curl-alterno'
+  | 'flexion-cerrada'
+  | 'extension-triceps'
+  | 'patada-triceps'
+  | 'extension-triceps-tumbado'
+  | 'cocoon'
+  | 'bicho-muerto'
+  | 'crunch-inverso'
+  | 'bicicleta'
+  | 'giro-ruso'
+  | 'inclinacion-lateral'
+  | 'sentadilla'
+  | 'sentadilla-mancuernas'
+  | 'zancadas'
+  | 'sentadilla-bulgara'
+  | 'subida-rodilla'
+  | 'peso-muerto-rumano'
+  | 'puente-una-pierna'
+  | 'puente-gluteo'
+  | 'extension-cadera-banda'
+  | 'buenos-dias-banda'
+
 export type PhaseId = 'adaptacion' | 'progresion' | 'intensidad'
+export type WorkoutKind = 'base' | 'builder'
+
+export type EquipmentId =
+  | 'bodyweight'
+  | 'dumbbell'
+  | 'kettlebell'
+  | 'pushup-board'
+  | 'ab-roller'
+  | 'barbell'
+  | 'band'
+
+export type MuscleId =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'core'
+  | 'quadriceps'
+  | 'hamstrings-glutes'
+
+export const FULL_BODY_MUSCLES: readonly MuscleId[] = [
+  'chest',
+  'back',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'core',
+  'quadriceps',
+  'hamstrings-glutes',
+]
 
 export type ExerciseTarget =
   | { kind: 'reps'; sets: number; reps: number }
   | { kind: 'time'; sets: number; seconds: number }
+
+export interface BuilderExercise {
+  id: ExerciseId
+  primaryMuscle: MuscleId
+  equipmentOptions: readonly (readonly EquipmentId[])[]
+  builderEligible?: boolean
+}
 
 export interface Exercise {
   id: ExerciseId
@@ -31,60 +96,30 @@ export interface Exercise {
   icon: LucideIcon
 }
 
+export interface ExerciseDefinition extends Exercise, BuilderExercise {
+  secondaryMuscles: readonly MuscleId[]
+  targetsByPhase: Record<PhaseId, ExerciseTarget>
+  datasetId?: string
+}
+
 export interface Phase {
   id: PhaseId
   order: 0 | 1 | 2
   label: string
   tagline: string
   restSeconds: number
-  targets: Record<ExerciseId, ExerciseTarget>
 }
 
 export const SESSIONS_PER_PHASE = 8
 
-export const EXERCISES: readonly Exercise[] = [
-  {
-    id: 'calentamiento',
-    name: 'Calentamiento (hombros, cadera, rodillas)',
-    hint: 'Movilidad de hombros, cadera y rodillas antes de cargar',
-    icon: Activity,
-  },
-  {
-    id: 'sentadilla-goblet',
-    name: 'Sentadilla Goblet (mancuerna/kettlebell)',
-    hint: 'Peso frente al pecho, rodillas hacia fuera, baja hasta paralelo',
-    icon: Dumbbell,
-  },
-  {
-    id: 'remo-una-mano',
-    name: 'Remo a una mano (por lado)',
-    hint: 'Apoya una mano, tira del peso hacia la cadera sin rotar el torso',
-    icon: MoveDownRight,
-  },
-  {
-    id: 'press-suelo',
-    name: 'Press de suelo (mancuernas)',
-    hint: 'Mancuernas sobre el pecho, codos a 45 grados, empuja sin arquear',
-    icon: ArrowDownUp,
-  },
-  {
-    id: 'flexiones-tabla',
-    name: 'Flexiones en tabla (rodillas/inclinadas)',
-    hint: 'Cuerpo en línea, rodillas o manos elevadas si hace falta',
-    icon: Hand,
-  },
-  {
-    id: 'plancha-core',
-    name: 'Plancha de core',
-    hint: 'Codos bajo los hombros, cuerpo recto, contrae el abdomen',
-    icon: Timer,
-  },
-  {
-    id: 'rueda-abdominal',
-    name: 'Rueda abdominal (rango corto)',
-    hint: 'Rango corto, rueda sin arquear la espalda, vuelve con el core',
-    icon: Disc3,
-  },
+export const BASE_ROUTINE_IDS: readonly BaseExerciseId[] = [
+  'calentamiento',
+  'sentadilla-goblet',
+  'remo-una-mano',
+  'press-suelo',
+  'flexiones-tabla',
+  'plancha-core',
+  'rueda-abdominal',
 ]
 
 export const PHASES: readonly Phase[] = [
@@ -94,15 +129,6 @@ export const PHASES: readonly Phase[] = [
     label: 'Adaptación',
     tagline: 'Aprende la técnica con equipo',
     restSeconds: 90,
-    targets: {
-      calentamiento: { kind: 'reps', sets: 1, reps: 10 },
-      'sentadilla-goblet': { kind: 'reps', sets: 2, reps: 8 },
-      'remo-una-mano': { kind: 'reps', sets: 2, reps: 8 },
-      'press-suelo': { kind: 'reps', sets: 2, reps: 8 },
-      'flexiones-tabla': { kind: 'reps', sets: 2, reps: 6 },
-      'plancha-core': { kind: 'time', sets: 2, seconds: 20 },
-      'rueda-abdominal': { kind: 'reps', sets: 2, reps: 5 },
-    },
   },
   {
     id: 'progresion',
@@ -110,15 +136,6 @@ export const PHASES: readonly Phase[] = [
     label: 'Progresión',
     tagline: 'Más series, misma calidad',
     restSeconds: 75,
-    targets: {
-      calentamiento: { kind: 'reps', sets: 1, reps: 10 },
-      'sentadilla-goblet': { kind: 'reps', sets: 3, reps: 10 },
-      'remo-una-mano': { kind: 'reps', sets: 3, reps: 10 },
-      'press-suelo': { kind: 'reps', sets: 3, reps: 10 },
-      'flexiones-tabla': { kind: 'reps', sets: 3, reps: 8 },
-      'plancha-core': { kind: 'time', sets: 3, seconds: 30 },
-      'rueda-abdominal': { kind: 'reps', sets: 3, reps: 6 },
-    },
   },
   {
     id: 'intensidad',
@@ -126,14 +143,5 @@ export const PHASES: readonly Phase[] = [
     label: 'Intensidad',
     tagline: 'Consolida fuerza y control',
     restSeconds: 60,
-    targets: {
-      calentamiento: { kind: 'reps', sets: 1, reps: 10 },
-      'sentadilla-goblet': { kind: 'reps', sets: 3, reps: 12 },
-      'remo-una-mano': { kind: 'reps', sets: 3, reps: 12 },
-      'press-suelo': { kind: 'reps', sets: 3, reps: 12 },
-      'flexiones-tabla': { kind: 'reps', sets: 3, reps: 10 },
-      'plancha-core': { kind: 'time', sets: 3, seconds: 45 },
-      'rueda-abdominal': { kind: 'reps', sets: 3, reps: 8 },
-    },
   },
 ]

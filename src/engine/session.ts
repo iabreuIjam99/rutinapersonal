@@ -1,5 +1,6 @@
-import { EXERCISES } from '../data/routine'
+import { BASE_ROUTINE_IDS } from '../data/routine'
 import type { ExerciseId, ExerciseTarget, Phase } from '../data/routine'
+import { exerciseTargetForPhase } from '../data/exerciseCatalog'
 
 export const SECONDS_PER_REP = 3
 
@@ -12,16 +13,18 @@ export interface PlanEntry {
   isLastOfSession: boolean
 }
 
-export function buildSessionPlan(phase: Phase): PlanEntry[] {
+export function buildSessionPlan(
+  phase: Phase,
+  exerciseIds: readonly ExerciseId[] = BASE_ROUTINE_IDS,
+): PlanEntry[] {
   const entries: PlanEntry[] = []
 
-  for (const exercise of EXERCISES) {
-    const target = phase.targets[exercise.id]
-    if (!target) continue
+  for (const exerciseId of new Set(exerciseIds)) {
+    const target = exerciseTargetForPhase(exerciseId, phase.id)
 
     for (let set = 1; set <= target.sets; set++) {
       entries.push({
-        exerciseId: exercise.id,
+        exerciseId,
         setNumber: set,
         setsTotal: target.sets,
         target,

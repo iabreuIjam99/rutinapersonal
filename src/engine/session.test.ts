@@ -104,6 +104,36 @@ describe('session.ts', () => {
       expect(plan[2]!.setNumber).toBe(2)
       expect(plan[2]!.setsTotal).toBe(3)
     })
+
+    it('construye solo los ejercicios seleccionados y conserva su orden', () => {
+      const plan = buildSessionPlan(PHASES[0]!, ['rueda-abdominal', 'sentadilla-goblet'])
+
+      expect(plan.map(({ exerciseId }) => exerciseId)).toEqual([
+        'rueda-abdominal',
+        'rueda-abdominal',
+        'sentadilla-goblet',
+        'sentadilla-goblet',
+      ])
+      expect(plan.at(-1)?.restAfterSeconds).toBe(0)
+      expect(plan.slice(0, -1).every(({ restAfterSeconds }) => restAfterSeconds === 90)).toBe(true)
+    })
+
+    it('toma los objetivos de fase del catálogo para ejercicios del constructor', () => {
+      const adaptation = buildSessionPlan(PHASES[0]!, ['flexion-inclinada'])
+      const progression = buildSessionPlan(PHASES[1]!, ['flexion-inclinada'])
+
+      expect(adaptation).toHaveLength(2)
+      expect(adaptation[0]).toMatchObject({
+        exerciseId: 'flexion-inclinada',
+        target: { kind: 'reps', sets: 2, reps: 8 },
+      })
+      expect(progression).toHaveLength(3)
+      expect(progression[0]).toMatchObject({
+        exerciseId: 'flexion-inclinada',
+        target: { kind: 'reps', sets: 3, reps: 10 },
+      })
+      expect(progression.at(-1)?.restAfterSeconds).toBe(0)
+    })
   })
 
   describe('estimateSessionSeconds', () => {

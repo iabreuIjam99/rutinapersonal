@@ -36,7 +36,7 @@ export function BigButton({
   'aria-label': ariaLabel,
 }: BigButtonProps) {
   const classes = [
-    'rounded-3xl font-bold transition active:scale-[0.98] disabled:opacity-40',
+    'rounded-3xl font-bold transition active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none',
     variantClasses[variant],
     sizeClasses[size],
     fullWidth && 'w-full',

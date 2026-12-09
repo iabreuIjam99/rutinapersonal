@@ -82,6 +82,7 @@ const activeSession: ActiveSession = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   mockStart.mockReset()
   mockStart.mockResolvedValue(undefined)
   vi.mocked(loadDashboard).mockClear()
@@ -99,6 +100,9 @@ describe('HomePage', () => {
     renderHome()
 
     expect(screen.getByText('Preparando tu rutina')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    ).toBeInTheDocument()
     expect(mockStart).not.toHaveBeenCalled()
 
     resolveDashboard(dashboardData)
@@ -118,23 +122,80 @@ describe('HomePage', () => {
     expect(screen.getByText('Sesión 1 de 8')).toBeInTheDocument()
     expect(screen.getByText(/≈ 10 min/)).toBeInTheDocument()
     expect(screen.getByText(/1 series/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    ).toBeInTheDocument()
   })
 
-  test('llama a start() y navega a /session al tocar empezar', async () => {
+  test('un toque en la rutina rápida llama a start() y navega a /session', async () => {
     vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
     renderHome()
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+      ).toBeInTheDocument()
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /empezar rutina/i }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    )
 
     expect(mockStart).toHaveBeenCalledTimes(1)
     await waitFor(() => {
       expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
     })
+  })
+
+  test('el constructor inicia el plan elegido como sesión builder en /session', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mancuernas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Peso corporal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rueda abdominal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Body (Cuerpo completo)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar →' }))
+
+    const list = screen.getByRole('list', { name: 'Ejercicios del entrenamiento' })
+    expect(list.querySelectorAll('li').length).toBeGreaterThanOrEqual(5)
+    expect(list.querySelectorAll('li').length).toBeLessThanOrEqual(7)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar entrenamiento' }))
+
+    await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1))
+    const [options] = mockStart.mock.calls[0]!
+    expect(options).toMatchObject({ workoutKind: 'builder' })
+    expect(options.exerciseIds).toHaveLength(list.querySelectorAll('li').length)
+    await waitFor(() => {
+      expect(screen.getByTestId('session-probe')).toHaveTextContent('SESIÓN')
+    })
+  })
+
+  test('si el constructor no puede iniciar, avisa y no navega', async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    mockStart.mockRejectedValueOnce(new Error('quota'))
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Adaptación')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mancuernas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Peso corporal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rueda abdominal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Body (Cuerpo completo)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar entrenamiento' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('No pudimos iniciar el entrenamiento. Inténtalo de nuevo.'),
+      ).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('session-probe')).not.toBeInTheDocument()
   })
 
   test('error muestra mensaje y el botón reintentar vuelve a cargar', async () => {
@@ -144,6 +205,9 @@ describe('HomePage', () => {
     await waitFor(() => {
       expect(screen.getByText('No pudimos leer tus datos guardados')).toBeInTheDocument()
     })
+    expect(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    ).toBeInTheDocument()
 
     expect(vi.mocked(loadDashboard)).toHaveBeenCalledTimes(1)
 
@@ -159,11 +223,13 @@ describe('HomePage', () => {
     renderHome({ session: activeSession })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /continuar rutina/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /continuar entrenamiento/i })).toBeInTheDocument()
     })
-    expect(screen.queryByRole('button', { name: /empezar rutina/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /rutina matutina rápida/i }),
+    ).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /continuar rutina/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continuar entrenamiento/i }))
 
     expect(mockStart).not.toHaveBeenCalled()
     await waitFor(() => {
@@ -177,10 +243,14 @@ describe('HomePage', () => {
     renderHome()
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /empezar rutina/i })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+      ).toBeInTheDocument()
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /empezar rutina/i }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    )
 
     await waitFor(() => {
       expect(screen.getByText('No pudimos iniciar la sesión')).toBeInTheDocument()

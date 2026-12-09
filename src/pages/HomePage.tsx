@@ -4,10 +4,51 @@ import { Flame } from 'lucide-react'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { PhaseBadge } from '../components/PhaseBadge'
+import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
 import { formatEstimate, greetingForHour } from '../engine/format'
+import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
+import type { ExerciseId } from '../data/routine'
 import { loadDashboard } from '../services/sessionService'
 import { useSession } from '../services/SessionProvider'
 import type { DashboardData } from '../services/sessionService'
+
+function QuickRoutineCard({
+  hasLiveSession,
+  startError,
+  onStart,
+  onContinue,
+}: {
+  hasLiveSession: boolean
+  startError: boolean
+  onStart: () => void
+  onContinue: () => void
+}) {
+  return (
+    <section
+      aria-label="Acceso rápido"
+      className="rounded-2xl border border-ember-500/50 bg-ember-500/10 p-4 space-y-3"
+    >
+      <div>
+        <h2 className="text-lg font-bold text-ink-50">Rutina matutina rápida</h2>
+        <p className="mt-1 text-sm text-ink-300">7 ejercicios · fase actual</p>
+      </div>
+      {hasLiveSession ? (
+        <BigButton size="xl" fullWidth onClick={onContinue}>
+          Continuar entrenamiento
+        </BigButton>
+      ) : (
+        <BigButton size="xl" fullWidth onClick={onStart}>
+          Rutina matutina rápida (7 ejercicios)
+        </BigButton>
+      )}
+      {startError && (
+        <p role="alert" className="text-sm font-semibold text-ember-400">
+          No pudimos iniciar la sesión
+        </p>
+      )}
+    </section>
+  )
+}
 
 export default function HomePage() {
   const { session, start } = useSession()
@@ -15,6 +56,7 @@ export default function HomePage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [data, setData] = useState<DashboardData | null>(null)
   const [startError, setStartError] = useState(false)
+  const [builderError, setBuilderError] = useState(false)
 
   const load = async (): Promise<void> => {
     setStatus('loading')
@@ -49,6 +91,16 @@ export default function HomePage() {
     }
   }
 
+  const onStartBuilder = async (exerciseIds: readonly ExerciseId[]): Promise<void> => {
+    setBuilderError(false)
+    try {
+      await start({ exerciseIds, workoutKind: 'builder' })
+      navigate('/session')
+    } catch {
+      setBuilderError(true)
+    }
+  }
+
   const onContinue = (): void => {
     navigate('/session')
   }
@@ -58,12 +110,30 @@ export default function HomePage() {
   }
 
   if (status === 'loading') {
-    return <div data-testid="home-loading">Preparando tu rutina</div>
+    return (
+      <div className="px-4 pt-6 space-y-4">
+        <QuickRoutineCard
+          hasLiveSession={hasLiveSession}
+          startError={startError}
+          onStart={() => void onStart()}
+          onContinue={onContinue}
+        />
+        <div data-testid="home-loading" className="text-sm text-ink-400">
+          Preparando tu rutina
+        </div>
+      </div>
+    )
   }
 
   if (status === 'error') {
     return (
-      <div className="text-center space-y-3">
+      <div className="px-4 pt-6 space-y-4 text-center">
+        <QuickRoutineCard
+          hasLiveSession={hasLiveSession}
+          startError={startError}
+          onStart={() => void onStart()}
+          onContinue={onContinue}
+        />
         <p className="text-ink-400">No pudimos leer tus datos guardados</p>
         <BigButton variant="secondary" fullWidth onClick={onRetry}>
           Reintentar
@@ -80,6 +150,13 @@ export default function HomePage() {
       <h1 className="text-xl font-semibold text-ink-50">
         {greetingForHour(new Date().getHours())}
       </h1>
+
+      <QuickRoutineCard
+        hasLiveSession={hasLiveSession}
+        startError={startError}
+        onStart={() => void onStart()}
+        onContinue={onContinue}
+      />
 
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4 space-y-3">
         <div className="flex items-center gap-3">
@@ -106,21 +183,18 @@ export default function HomePage() {
         </span>
       </div>
 
-      {startError && (
-        <p role="alert" className="text-ember-400 text-sm font-semibold">
-          No pudimos iniciar la sesión
+      {builderError && (
+        <p role="alert" className="text-sm font-semibold text-ember-400">
+          No pudimos iniciar el entrenamiento. Inténtalo de nuevo.
         </p>
       )}
 
-      {hasLiveSession ? (
-        <BigButton size="xl" fullWidth onClick={onContinue}>
-          Continuar rutina
-        </BigButton>
-      ) : (
-        <BigButton size="xl" fullWidth onClick={onStart}>
-          Empezar rutina
-        </BigButton>
-      )}
+      <WorkoutBuilder
+        catalog={EXERCISE_CATALOG}
+        phase={dashboard.progress.phase}
+        onStart={onStartBuilder}
+        disabled={hasLiveSession}
+      />
     </div>
   )
 }

@@ -1,8 +1,15 @@
-import { describe, it, expect } from 'vitest'
-import { EXERCISES, PHASES, SESSIONS_PER_PHASE } from './routine'
-import type { ExerciseId, Phase } from './routine'
+import { describe, expect, it } from 'vitest'
+import {
+  BASE_ROUTINE_IDS,
+  PHASES,
+  SESSIONS_PER_PHASE,
+  type BaseExerciseId,
+  type ExerciseTarget,
+  type PhaseId,
+} from './routine'
+import { EXERCISE_CATALOG, getExercise } from './exerciseCatalog'
 
-const EXERCISE_IDS: readonly ExerciseId[] = [
+const BASE_IDS: readonly BaseExerciseId[] = [
   'calentamiento',
   'sentadilla-goblet',
   'remo-una-mano',
@@ -12,7 +19,7 @@ const EXERCISE_IDS: readonly ExerciseId[] = [
   'rueda-abdominal',
 ]
 
-const EXERCISE_NAMES: readonly string[] = [
+const BASE_NAMES = [
   'Calentamiento (hombros, cadera, rodillas)',
   'Sentadilla Goblet (mancuerna/kettlebell)',
   'Remo a una mano (por lado)',
@@ -22,208 +29,114 @@ const EXERCISE_NAMES: readonly string[] = [
   'Rueda abdominal (rango corto)',
 ]
 
-describe('MorningForge v1 - Routine data', () => {
-  describe('EXERCISES', () => {
-    it('has exactly the 7 spec exercises in the correct order', () => {
-      expect(EXERCISES).toHaveLength(7)
-      expect(EXERCISES.map((exercise) => exercise.id)).toEqual(EXERCISE_IDS)
-    })
+const baseTarget = (
+  kind: ExerciseTarget['kind'],
+  sets: number,
+  value: number,
+): ExerciseTarget =>
+  kind === 'time'
+    ? { kind, sets, seconds: value }
+    : { kind, sets, reps: value }
 
-    it('uses the exact spec names, parentheses included', () => {
-      expect(EXERCISES.map((exercise) => exercise.name)).toEqual(EXERCISE_NAMES)
-    })
-
-    it('every exercise has a non-empty hint and a real icon component', () => {
-      for (const exercise of EXERCISES) {
-        expect(exercise.hint.trim().length).toBeGreaterThan(0)
-        expect(exercise.icon).toBeTruthy()
-        expect(exercise.icon).not.toBeNull()
-      }
-    })
+describe('MorningForge routine and phases', () => {
+  it('keeps the seven v1 exercises and their exact order and Spanish names', () => {
+    expect(BASE_ROUTINE_IDS).toEqual(BASE_IDS)
+    expect(BASE_ROUTINE_IDS.map((id) => getExercise(id).name)).toEqual(BASE_NAMES)
   })
 
-  describe('PHASES', () => {
-    it('has exactly 3 phases in order adaptacion / progresion / intensidad', () => {
-      expect(PHASES).toHaveLength(3)
-      expect(PHASES.map((phase) => phase.id)).toEqual([
-        'adaptacion',
-        'progresion',
-        'intensidad',
-      ])
-    })
-
-    it('phase order values are 0 / 1 / 2', () => {
-      expect(PHASES[0]!.order).toBe(0)
-      expect(PHASES[1]!.order).toBe(1)
-      expect(PHASES[2]!.order).toBe(2)
-    })
-
-    it('phase labels and taglines match the spec', () => {
-      expect(PHASES[0]!.label).toBe('Adaptación')
-      expect(PHASES[0]!.tagline).toBe('Aprende la técnica con equipo')
-      expect(PHASES[1]!.label).toBe('Progresión')
-      expect(PHASES[1]!.tagline).toBe('Más series, misma calidad')
-      expect(PHASES[2]!.label).toBe('Intensidad')
-      expect(PHASES[2]!.tagline).toBe('Consolida fuerza y control')
-    })
-
-    it('phase restSeconds are exactly 90 / 75 / 60', () => {
-      expect(PHASES[0]!.restSeconds).toBe(90)
-      expect(PHASES[1]!.restSeconds).toBe(75)
-      expect(PHASES[2]!.restSeconds).toBe(60)
-    })
-
-    it('every phase has targets for exactly the 7 exercise ids', () => {
-      for (const phase of PHASES) {
-        expect(Object.keys(phase.targets).sort()).toEqual([...EXERCISE_IDS].sort())
-        for (const exerciseId of EXERCISE_IDS) {
-          expect(phase.targets[exerciseId]).toBeDefined()
-        }
-      }
-    })
-
-    it('calentamiento is { kind: reps, sets: 1, reps: 10 } in all three phases', () => {
-      expect(PHASES[0]!.targets.calentamiento).toEqual({ kind: 'reps', sets: 1, reps: 10 })
-      expect(PHASES[1]!.targets.calentamiento).toEqual({ kind: 'reps', sets: 1, reps: 10 })
-      expect(PHASES[2]!.targets.calentamiento).toEqual({ kind: 'reps', sets: 1, reps: 10 })
-    })
-
-    it('sentadilla-goblet is 2x8 / 3x10 / 3x12', () => {
-      expect(PHASES[0]!.targets['sentadilla-goblet']).toEqual({
-        kind: 'reps',
-        sets: 2,
-        reps: 8,
-      })
-      expect(PHASES[1]!.targets['sentadilla-goblet']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 10,
-      })
-      expect(PHASES[2]!.targets['sentadilla-goblet']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 12,
-      })
-    })
-
-    it('remo-una-mano is 2x8 / 3x10 / 3x12', () => {
-      expect(PHASES[0]!.targets['remo-una-mano']).toEqual({
-        kind: 'reps',
-        sets: 2,
-        reps: 8,
-      })
-      expect(PHASES[1]!.targets['remo-una-mano']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 10,
-      })
-      expect(PHASES[2]!.targets['remo-una-mano']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 12,
-      })
-    })
-
-    it('press-suelo is 2x8 / 3x10 / 3x12', () => {
-      expect(PHASES[0]!.targets['press-suelo']).toEqual({
-        kind: 'reps',
-        sets: 2,
-        reps: 8,
-      })
-      expect(PHASES[1]!.targets['press-suelo']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 10,
-      })
-      expect(PHASES[2]!.targets['press-suelo']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 12,
-      })
-    })
-
-    it('flexiones-tabla is 2x6 / 3x8 / 3x10', () => {
-      expect(PHASES[0]!.targets['flexiones-tabla']).toEqual({
-        kind: 'reps',
-        sets: 2,
-        reps: 6,
-      })
-      expect(PHASES[1]!.targets['flexiones-tabla']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 8,
-      })
-      expect(PHASES[2]!.targets['flexiones-tabla']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 10,
-      })
-    })
-
-    it('plancha-core is 2x20s / 3x30s / 3x45s', () => {
-      expect(PHASES[0]!.targets['plancha-core']).toEqual({
-        kind: 'time',
-        sets: 2,
-        seconds: 20,
-      })
-      expect(PHASES[1]!.targets['plancha-core']).toEqual({
-        kind: 'time',
-        sets: 3,
-        seconds: 30,
-      })
-      expect(PHASES[2]!.targets['plancha-core']).toEqual({
-        kind: 'time',
-        sets: 3,
-        seconds: 45,
-      })
-    })
-
-    it('rueda-abdominal is 2x5 / 3x6 / 3x8', () => {
-      expect(PHASES[0]!.targets['rueda-abdominal']).toEqual({
-        kind: 'reps',
-        sets: 2,
-        reps: 5,
-      })
-      expect(PHASES[1]!.targets['rueda-abdominal']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 6,
-      })
-      expect(PHASES[2]!.targets['rueda-abdominal']).toEqual({
-        kind: 'reps',
-        sets: 3,
-        reps: 8,
-      })
-    })
-
-    it('total sets per phase are 13 / 19 / 19', () => {
-      const totalSets = (phase: Phase): number =>
-        Object.values(phase.targets).reduce((sum, target) => sum + target.sets, 0)
-
-      expect(totalSets(PHASES[0]!)).toBe(13)
-      expect(totalSets(PHASES[1]!)).toBe(19)
-      expect(totalSets(PHASES[2]!)).toBe(19)
-    })
-
-    it('every sets, rest and target value is greater than zero', () => {
-      for (const phase of PHASES) {
-        expect(phase.restSeconds).toBeGreaterThan(0)
-        for (const exerciseId of EXERCISE_IDS) {
-          const target = phase.targets[exerciseId]
-          expect(target.sets).toBeGreaterThan(0)
-          if (target.kind === 'reps') {
-            expect(target.reps).toBeGreaterThan(0)
-          } else {
-            expect(target.seconds).toBeGreaterThan(0)
-          }
-        }
-      }
-    })
+  it('keeps all v1 exercise hints and icons available from the shared catalog', () => {
+    for (const id of BASE_IDS) {
+      const exercise = getExercise(id)
+      expect(exercise.hint.trim()).not.toBe('')
+      expect(exercise.icon).toBeTruthy()
+    }
   })
 
-  describe('SESSIONS_PER_PHASE', () => {
-    it('is exactly 8', () => {
-      expect(SESSIONS_PER_PHASE).toBe(8)
-    })
+  it('has the three phases in order with the preserved labels and rests', () => {
+    expect(PHASES).toHaveLength(3)
+    expect(PHASES.map(({ id, order }) => [id, order])).toEqual([
+      ['adaptacion', 0],
+      ['progresion', 1],
+      ['intensidad', 2],
+    ])
+    expect(PHASES.map(({ label, tagline, restSeconds }) => [label, tagline, restSeconds])).toEqual([
+      ['Adaptación', 'Aprende la técnica con equipo', 90],
+      ['Progresión', 'Más series, misma calidad', 75],
+      ['Intensidad', 'Consolida fuerza y control', 60],
+    ])
+  })
+
+  it('preserves every exact v1 target across all phases in the shared catalog', () => {
+    const expected: Record<BaseExerciseId, Record<PhaseId, ExerciseTarget>> = {
+      calentamiento: {
+        adaptacion: baseTarget('reps', 1, 10),
+        progresion: baseTarget('reps', 1, 10),
+        intensidad: baseTarget('reps', 1, 10),
+      },
+      'sentadilla-goblet': {
+        adaptacion: baseTarget('reps', 2, 8),
+        progresion: baseTarget('reps', 3, 10),
+        intensidad: baseTarget('reps', 3, 12),
+      },
+      'remo-una-mano': {
+        adaptacion: baseTarget('reps', 2, 8),
+        progresion: baseTarget('reps', 3, 10),
+        intensidad: baseTarget('reps', 3, 12),
+      },
+      'press-suelo': {
+        adaptacion: baseTarget('reps', 2, 8),
+        progresion: baseTarget('reps', 3, 10),
+        intensidad: baseTarget('reps', 3, 12),
+      },
+      'flexiones-tabla': {
+        adaptacion: baseTarget('reps', 2, 6),
+        progresion: baseTarget('reps', 3, 8),
+        intensidad: baseTarget('reps', 3, 10),
+      },
+      'plancha-core': {
+        adaptacion: baseTarget('time', 2, 20),
+        progresion: baseTarget('time', 3, 30),
+        intensidad: baseTarget('time', 3, 45),
+      },
+      'rueda-abdominal': {
+        adaptacion: baseTarget('reps', 2, 5),
+        progresion: baseTarget('reps', 3, 6),
+        intensidad: baseTarget('reps', 3, 8),
+      },
+    }
+
+    for (const id of BASE_IDS) {
+      expect(getExercise(id).targetsByPhase).toEqual(expected[id])
+    }
+  })
+
+  it('retains the base routine totals of 13 / 19 / 19 sets', () => {
+    const totals = PHASES.map(({ id }) =>
+      BASE_ROUTINE_IDS.reduce((sum, exerciseId) => sum + getExercise(exerciseId).targetsByPhase[id].sets, 0),
+    )
+
+    expect(totals).toEqual([13, 19, 19])
+  })
+
+  it('uses the documented 8 completed sessions per phase', () => {
+    expect(SESSIONS_PER_PHASE).toBe(8)
+  })
+
+  it('provides valid positive targets for every catalog entry and phase', () => {
+    const phaseIds = PHASES.map(({ id }) => id)
+    expect(EXERCISE_CATALOG).toHaveLength(40)
+
+    for (const exercise of EXERCISE_CATALOG) {
+      expect(exercise.equipmentOptions.length).toBeGreaterThan(0)
+      expect(exercise.primaryMuscle).toBeTruthy()
+      expect(exercise.secondaryMuscles).toBeInstanceOf(Array)
+
+      for (const phaseId of phaseIds) {
+        const target = exercise.targetsByPhase[phaseId]
+        expect(target.sets).toBeGreaterThan(0)
+        if (target.kind === 'reps') expect(target.reps).toBeGreaterThan(0)
+        else expect(target.seconds).toBeGreaterThan(0)
+      }
+    }
   })
 })

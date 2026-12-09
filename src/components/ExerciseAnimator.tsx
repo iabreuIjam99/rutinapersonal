@@ -36,10 +36,12 @@ function useReducedMotion(): boolean {
 export function ExerciseAnimator({
   exerciseId,
   hint,
+  compact = false,
   className,
 }: {
   exerciseId: ExerciseId
   hint: string
+  compact?: boolean
   className?: string
 }) {
   const sources = useMemo(() => exercisePhotoSources(exerciseId), [exerciseId])
@@ -66,7 +68,9 @@ export function ExerciseAnimator({
   return (
     <div data-testid="exercise-animator" data-active={String(active)} className={className}>
       {showSvg ? (
-        <ExerciseSvg className="mx-auto h-40 w-40 text-ember-500" />
+        <ExerciseSvg
+          className={compact ? 'h-full w-full text-ember-500' : 'mx-auto h-40 w-40 text-ember-500'}
+        />
       ) : (
         <div
           role="img"
@@ -90,9 +94,9 @@ export function ExerciseAnimator({
         </div>
       )}
 
-      <p className="mt-3 text-center text-sm text-ink-400">{hint}</p>
+      {!compact && <p className="mt-3 text-center text-sm text-ink-400">{hint}</p>}
 
-      {showPause ? (
+      {showPause && !compact ? (
         <div className="mt-3 flex justify-center">
           <button
             type="button"

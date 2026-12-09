@@ -14,6 +14,15 @@ afterEach(() => {
 })
 
 describe('ExerciseAnimator', () => {
+  it('renders a compact animating thumbnail without hint or pause controls', () => {
+    render(<ExerciseAnimator exerciseId="sentadilla-goblet" hint={HINT} compact />)
+
+    expect(screen.getByTestId('exercise-animator')).toBeInTheDocument()
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /pausar/i })).not.toBeInTheDocument()
+    expect(screen.getByTestId('exercise-frame-0')).toBeInTheDocument()
+  })
+
   it('alterna 0 → 1 → 0 cada 850 ms', () => {
     vi.useFakeTimers()
     renderAnimator()

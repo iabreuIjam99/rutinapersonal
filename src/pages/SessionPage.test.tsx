@@ -91,10 +91,28 @@ describe('SessionPage', () => {
   test('cursor 0 renderiza ejercicio, serie, objetivo y botón xl', () => {
     renderSession(makeContext({ session: buildSession() }))
     expect(screen.getByText('Calentamiento (hombros, cadera, rodillas)')).toBeInTheDocument()
-    expect(screen.getByText('Ejercicio 1 de 7 · Serie 1 de 1')).toBeInTheDocument()
+    expect(screen.getByText('Ejercicio 1 de 2 · Serie 1 de 1')).toBeInTheDocument()
     expect(screen.getByText(formatTarget({ kind: 'reps', sets: 1, reps: 10 }))).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Serie completada' })
     expect(button).toHaveClass('min-h-[88px]')
+  })
+
+  test('renderiza ejercicios del catálogo v2 y el total dinámico del plan', () => {
+    const plan: ActiveSession['plan'] = [
+      {
+        exerciseId: 'flexion-inclinada',
+        setNumber: 1,
+        setsTotal: 2,
+        target: { kind: 'reps', sets: 2, reps: 8 },
+        restAfterSeconds: 90,
+        isLastOfSession: false,
+      },
+    ]
+
+    renderSession(makeContext({ session: buildSession({ plan }) }))
+
+    expect(screen.getByText('Flexión inclinada')).toBeInTheDocument()
+    expect(screen.getByText('Ejercicio 1 de 1 · Serie 1 de 2')).toBeInTheDocument()
   })
 
   test('click en "Serie completada" llama completeSet y hapticTap', async () => {
@@ -123,6 +141,19 @@ describe('SessionPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abandonar sesión' }))
     expect(discard).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByTestId('route-home')).toBeInTheDocument())
+  })
+
+  test('si abandonar falla muestra un aviso y no navega', async () => {
+    const discard = vi.fn().mockRejectedValue(new Error('quota'))
+    renderSession(makeContext({ session: buildSession(), discard }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abandonar sesión' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('No pudimos abandonar la sesión'),
+    )
+    expect(screen.queryByTestId('route-home')).not.toBeInTheDocument()
   })
 
   test('la pantalla respeta los safe-area insets', () => {

@@ -31,6 +31,7 @@ const sessionB: SessionRecord = {
   totalSets: 19,
   completedSets: 10,
   durationSeconds: 605,
+  workoutKind: 'builder',
 }
 
 function renderPage(initialEntries: string[] = ['/history']) {
@@ -69,6 +70,8 @@ describe('HistoryPage', () => {
     expect(screen.getByText('6 dic')).toBeInTheDocument()
     expect(screen.getByText('Adaptación')).toBeInTheDocument()
     expect(screen.getByText('Progresión')).toBeInTheDocument()
+    expect(screen.getByText('Rutina base')).toBeInTheDocument()
+    expect(screen.getByText('Entrenamiento personalizado')).toBeInTheDocument()
     expect(screen.getByText('13 series · 5 min')).toBeInTheDocument()
     expect(screen.getByText('10 series · 10 min')).toBeInTheDocument()
     expect(screen.getAllByText(/series ·/).length).toBe(2)

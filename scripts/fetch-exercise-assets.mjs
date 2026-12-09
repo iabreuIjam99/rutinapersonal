@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url'
 
 const RAW = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main'
 const CATALOG_URL = `${RAW}/dist/exercises.json`
+// Espejo exacto de `datasetId` en `src/data/exerciseCatalog.ts`.
+// `calentamiento` queda fuera a propósito: no tiene datasetId.
 const EXERCISES = {
   'sentadilla-goblet': 'Goblet_Squat',
   'remo-una-mano': 'One-Arm_Dumbbell_Row',
@@ -24,6 +26,39 @@ const EXERCISES = {
   'flexiones-tabla': 'Pushups',
   'plancha-core': 'Plank',
   'rueda-abdominal': 'Ab_Roller',
+  'flexion-inclinada': 'Incline_Push-Up',
+  'flexion-abierta': 'Push-Up_Wide',
+  'remo-inclinado': 'Bent_Over_Two-Dumbbell_Row',
+  'remo-kettlebell': 'One-Arm_Kettlebell_Row',
+  superman: 'Superman',
+  'press-militar': 'Standing_Dumbbell_Press',
+  'elevacion-lateral': 'Side_Lateral_Raise',
+  'elevacion-escapular': 'Dumbbell_Scaption',
+  'rotacion-externa': 'External_Rotation',
+  'apertura-banda': 'Band_Pull_Apart',
+  'curl-biceps': 'Dumbbell_Bicep_Curl',
+  'curl-martillo': 'Hammer_Curls',
+  'curl-alterno': 'Dumbbell_Alternate_Bicep_Curl',
+  'flexion-cerrada': 'Push-Ups_-_Close_Triceps_Position',
+  'extension-triceps': 'Standing_Dumbbell_Triceps_Extension',
+  'patada-triceps': 'Tricep_Dumbbell_Kickback',
+  'extension-triceps-tumbado': 'Lying_Dumbbell_Tricep_Extension',
+  cocoon: 'Cocoons',
+  'bicho-muerto': 'Dead_Bug',
+  'crunch-inverso': 'Reverse_Crunch',
+  bicicleta: 'Air_Bike',
+  'giro-ruso': 'Russian_Twist',
+  'inclinacion-lateral': 'Dumbbell_Side_Bend',
+  sentadilla: 'Bodyweight_Squat',
+  'sentadilla-mancuernas': 'Dumbbell_Squat',
+  zancadas: 'Dumbbell_Lunges',
+  'sentadilla-bulgara': 'Split_Squat_with_Dumbbells',
+  'subida-rodilla': 'Step-up_with_Knee_Raise',
+  'peso-muerto-rumano': 'Stiff-Legged_Dumbbell_Deadlift',
+  'puente-una-pierna': 'Single_Leg_Glute_Bridge',
+  'puente-gluteo': 'Butt_Lift_Bridge',
+  'extension-cadera-banda': 'Hip_Extension_with_Bands',
+  'buenos-dias-banda': 'Band_Good_Morning',
 }
 const FRAMES = ['0.jpg', '1.jpg']
 const MIN_JPEG_BYTES = 10_000

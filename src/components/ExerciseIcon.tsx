@@ -1,11 +1,7 @@
 import type { ExerciseId } from '../data/routine'
-import { EXERCISES } from '../data/routine'
+import { getExercise } from '../data/exerciseCatalog'
 
 export function ExerciseIcon({ exerciseId, size = 48 }: { exerciseId: ExerciseId; size?: number }) {
-  const exercise = EXERCISES.find((exercise) => exercise.id === exerciseId)
-  const Icon = exercise?.icon
-  if (!Icon) {
-    return null
-  }
+  const Icon = getExercise(exerciseId).icon
   return <Icon size={size} />
 }
