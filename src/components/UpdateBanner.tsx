@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 
+import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from './ui/BigButton'
 import {
   applyPendingUpdate,
@@ -9,6 +10,7 @@ import {
 } from '../services/appUpdater'
 
 export function UpdateBanner() {
+  const { t } = useI18n()
   const state = useSyncExternalStore(subscribe, getSnapshot)
   const [blocked, setBlocked] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -31,20 +33,20 @@ export function UpdateBanner() {
 
   return (
     <section
-      aria-label="Actualización disponible"
+      aria-label={t('update.banner.aria')}
       className="rounded-2xl border border-mint-500/50 bg-mint-500/10 p-4 space-y-3"
     >
       <BigButton size="lg" fullWidth onClick={() => void apply()}>
-        Nueva versión {pending.version} lista — Aplicar ahora
+        {t('update.banner.apply', { version: pending.version })}
       </BigButton>
       {blocked && (
         <p role="status" className="text-xs text-ink-300">
-          Termina o descarta la sesión para actualizar
+          {t('update.banner.blocked')}
         </p>
       )}
       {failed && (
         <p role="status" className="text-xs text-ink-300">
-          No pudimos aplicar la actualización
+          {t('update.banner.failed')}
         </p>
       )}
     </section>

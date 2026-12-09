@@ -149,6 +149,13 @@ export const es: Dictionary = {
     'equipment.optional': 'Opcional',
     'equipment.optionalSuffix': '{name} (opcional)',
     'equipment.selected': 'Elegido',
+    'equipment.detail.bodyweight': 'Sin equipo',
+    'equipment.detail.dumbbell': 'Par de mancuernas',
+    'equipment.detail.kettlebell': 'Peso con asa',
+    'equipment.detail.pushupBoard': 'Superficie inclinada',
+    'equipment.detail.abRoller': 'Rueda con eje',
+    'equipment.detail.barbell': 'Barra con discos',
+    'equipment.detail.band': 'Banda de resistencia',
     // MuscleSelector
     'muscles.title': 'Grupos musculares',
     'muscles.body': 'Elige los músculos que quieres trabajar.',

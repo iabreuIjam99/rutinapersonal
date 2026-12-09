@@ -11,6 +11,8 @@ import {
   programSessionKey,
 } from '../data/programProgress'
 import { getProgram } from '../data/programs'
+import { LocaleProvider } from '../i18n/LocaleProvider'
+import { LOCALE_STORAGE_KEY } from '../i18n/types'
 import HomePage from './HomePage'
 
 vi.mock('../services/sessionService', () => ({
@@ -57,14 +59,16 @@ const providerValue = {
 
 function renderHome(overrides: Partial<SessionContextValue> = {}) {
   return render(
-    <MemoryRouter initialEntries={['/']}>
-      <SessionContext.Provider value={{ ...providerValue, ...overrides }}>
-        <Routes>
-          <Route path="/session" element={<SessionProbe />} />
-          <Route path="/" element={<HomePage />} />
-        </Routes>
-      </SessionContext.Provider>
-    </MemoryRouter>
+    <LocaleProvider>
+      <MemoryRouter initialEntries={['/']}>
+        <SessionContext.Provider value={{ ...providerValue, ...overrides }}>
+          <Routes>
+            <Route path="/session" element={<SessionProbe />} />
+            <Route path="/" element={<HomePage />} />
+          </Routes>
+        </SessionContext.Provider>
+      </MemoryRouter>
+    </LocaleProvider>
   )
 }
 
@@ -416,6 +420,26 @@ describe('HomePage', () => {
     expect(screen.queryByText(/Continuar programa:/)).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /rutina matutina rápida \(7 ejercicios\)/i }),
+    ).toBeInTheDocument()
+  })
+
+  test('en inglés renderiza Inicio con textos y fase traducidos', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en')
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() =>
+      expect(screen.getByText('Adaptation')).toBeInTheDocument(),
+    )
+
+    expect(screen.getByText('Session 1 of 8')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: /quick morning routine \(7 exercises\)/i,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Personalize your routine' }),
     ).toBeInTheDocument()
   })
 

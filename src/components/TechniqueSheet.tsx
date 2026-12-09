@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ExerciseId } from '../data/routine'
+import { useI18n } from '../i18n/LocaleProvider'
 import { ExerciseAnimator } from './ExerciseAnimator'
 import { BigButton } from './ui/BigButton'
 
@@ -12,6 +13,7 @@ export interface TechniqueSheetProps {
 }
 
 export function TechniqueSheet({ open, exerciseId, name, hint, onClose }: TechniqueSheetProps) {
+  const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -72,7 +74,7 @@ export function TechniqueSheet({ open, exerciseId, name, hint, onClose }: Techni
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Técnica: ${name}`}
+      aria-label={t('technique.aria', { name })}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70"
       onClick={onClose}
     >
@@ -88,7 +90,7 @@ export function TechniqueSheet({ open, exerciseId, name, hint, onClose }: Techni
         </div>
         <div className="mt-5">
           <BigButton variant="secondary" size="lg" fullWidth onClick={() => onCloseRef.current()}>
-            Cerrar
+            {t('technique.close')}
           </BigButton>
         </div>
       </div>

@@ -475,6 +475,13 @@ export const en: Dictionary = {
     'equipment.optional': 'Optional',
     'equipment.optionalSuffix': '{name} (optional)',
     'equipment.selected': 'Selected',
+    'equipment.detail.bodyweight': 'No equipment',
+    'equipment.detail.dumbbell': 'Pair of dumbbells',
+    'equipment.detail.kettlebell': 'Weight with a handle',
+    'equipment.detail.pushupBoard': 'Inclined surface',
+    'equipment.detail.abRoller': 'Wheel with an axle',
+    'equipment.detail.barbell': 'Barbell with plates',
+    'equipment.detail.band': 'Resistance band',
     // MuscleSelector
     'muscles.title': 'Muscle groups',
     'muscles.body': 'Choose the muscles you want to work.',

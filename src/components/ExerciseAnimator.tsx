@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import type { ExerciseId } from '../data/routine'
 import { exercisePhotoSources } from '../data/exercisePhotos'
+import { useI18n } from '../i18n/LocaleProvider'
 import { ExerciseSvg } from './ExerciseSvg'
 
 export const FRAME_MS = 850
@@ -44,6 +45,7 @@ export function ExerciseAnimator({
   compact?: boolean
   className?: string
 }) {
+  const { t } = useI18n()
   const sources = useMemo(() => exercisePhotoSources(exerciseId), [exerciseId])
   const reduced = useReducedMotion()
   const [active, setActive] = useState<0 | 1>(0)
@@ -74,7 +76,7 @@ export function ExerciseAnimator({
       ) : (
         <div
           role="img"
-          aria-label="Demostración de la técnica"
+          aria-label={t('technique.demo')}
           className="relative mx-auto aspect-square w-full max-w-xs"
         >
           {sources.map((src, index) => (
@@ -105,7 +107,7 @@ export function ExerciseAnimator({
             className="min-h-[48px] min-w-[48px] rounded-2xl bg-ink-800 px-4 text-sm font-semibold text-ink-200 inline-flex items-center gap-2"
           >
             {paused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}
-            {paused ? 'Reanudar' : 'Pausar'}
+            {paused ? t('technique.resume') : t('technique.pause')}
           </button>
         </div>
       ) : null}

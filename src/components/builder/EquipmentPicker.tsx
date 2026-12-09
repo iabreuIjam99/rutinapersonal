@@ -10,11 +10,12 @@ import {
   Weight,
 } from 'lucide-react'
 import type { EquipmentId } from '../../data/routine'
+import { useI18n } from '../../i18n/LocaleProvider'
+import type { MessageKey } from '../../i18n/types'
 
 interface EquipmentOption {
   id: EquipmentId
-  name: string
-  detail: string
+  detailKey: MessageKey
   optional: boolean
   icon: LucideIcon
 }
@@ -22,50 +23,43 @@ interface EquipmentOption {
 const EQUIPMENT_OPTIONS: readonly EquipmentOption[] = [
   {
     id: 'bodyweight',
-    name: 'Peso corporal',
-    detail: 'Sin equipo',
+    detailKey: 'equipment.detail.bodyweight',
     optional: false,
     icon: Footprints,
   },
   {
     id: 'dumbbell',
-    name: 'Mancuernas',
-    detail: 'Par de mancuernas',
+    detailKey: 'equipment.detail.dumbbell',
     optional: false,
     icon: Dumbbell,
   },
   {
     id: 'kettlebell',
-    name: 'Kettlebell',
-    detail: 'Peso con asa',
+    detailKey: 'equipment.detail.kettlebell',
     optional: false,
     icon: Weight,
   },
   {
     id: 'pushup-board',
-    name: 'Tabla de flexiones',
-    detail: 'Superficie inclinada',
+    detailKey: 'equipment.detail.pushupBoard',
     optional: false,
     icon: Frame,
   },
   {
     id: 'ab-roller',
-    name: 'Rueda abdominal',
-    detail: 'Rueda con eje',
+    detailKey: 'equipment.detail.abRoller',
     optional: false,
     icon: Disc3,
   },
   {
     id: 'barbell',
-    name: 'Barra',
-    detail: 'Barra con discos',
+    detailKey: 'equipment.detail.barbell',
     optional: true,
     icon: AlignHorizontalJustifyCenter,
   },
   {
     id: 'band',
-    name: 'Banda elástica',
-    detail: 'Banda de resistencia',
+    detailKey: 'equipment.detail.band',
     optional: true,
     icon: Cable,
   },
@@ -80,18 +74,21 @@ export function EquipmentPicker({
   selectedEquipment,
   onToggle,
 }: EquipmentPickerProps) {
+  const { t, dict } = useI18n()
+
   return (
     <div
       role="group"
-      aria-label="Equipo disponible"
+      aria-label={t('equipment.aria')}
       className="grid grid-cols-2 gap-3"
     >
       {EQUIPMENT_OPTIONS.map((option) => {
         const selected = selectedEquipment.includes(option.id)
         const Icon = option.icon
+        const name = dict.equipment[option.id]
         const accessibleName = option.optional
-          ? `${option.name} (opcional)`
-          : option.name
+          ? t('equipment.optionalSuffix', { name })
+          : name
 
         return (
           <button
@@ -118,22 +115,22 @@ export function EquipmentPicker({
               {selected ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-mint-500">
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Elegido
+                  {t('equipment.selected')}
                 </span>
               ) : null}
             </span>
 
             <span className="text-sm leading-tight font-semibold text-ink-50">
-              {option.name}
+              {name}
             </span>
 
             <span className="mt-auto flex w-full items-end justify-between gap-2">
               <span className="text-[11px] leading-tight text-ink-400">
-                {option.detail}
+                {t(option.detailKey)}
               </span>
               {option.optional ? (
                 <span className="shrink-0 rounded-full border border-ink-600 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-200 uppercase">
-                  Opcional
+                  {t('equipment.optional')}
                 </span>
               ) : null}
             </span>

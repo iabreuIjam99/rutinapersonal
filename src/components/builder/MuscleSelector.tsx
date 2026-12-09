@@ -1,19 +1,10 @@
 import { useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { MuscleId } from '../../data/routine'
+import { useI18n } from '../../i18n/LocaleProvider'
+import type { MessageKey } from '../../i18n/types'
 
 type MuscleView = 'front' | 'back'
-
-const MUSCLE_LABELS: Record<MuscleId, string> = {
-  chest: 'Pecho',
-  back: 'Espalda',
-  shoulders: 'Hombros',
-  biceps: 'Bíceps',
-  triceps: 'Tríceps',
-  core: 'Abdominales',
-  quadriceps: 'Cuádriceps',
-  'hamstrings-glutes': 'Isquiotibiales y glúteos',
-}
 
 const FRONT_MUSCLES: readonly MuscleId[] = [
   'chest',
@@ -25,14 +16,14 @@ const FRONT_MUSCLES: readonly MuscleId[] = [
 
 const BACK_MUSCLES: readonly MuscleId[] = ['back', 'shoulders', 'triceps', 'hamstrings-glutes']
 
-const VIEWS: readonly { id: MuscleView; label: string }[] = [
-  { id: 'front', label: 'Frontal' },
-  { id: 'back', label: 'Posterior' },
+const VIEWS: readonly { id: MuscleView; labelKey: MessageKey }[] = [
+  { id: 'front', labelKey: 'muscles.view.front' },
+  { id: 'back', labelKey: 'muscles.view.back' },
 ]
 
-const VIEW_ADJECTIVES: Record<MuscleView, string> = {
-  front: 'frontal',
-  back: 'posterior',
+const VIEW_ADJECTIVE_KEYS: Record<MuscleView, MessageKey> = {
+  front: 'muscles.view.frontAdjective',
+  back: 'muscles.view.backAdjective',
 }
 
 export interface MuscleSelectorProps {
@@ -55,14 +46,6 @@ interface MuscleRegionProps {
 
 const HIT_AREA_STROKE_WIDTH = 16
 
-function silhouetteLabel(view: MuscleView): string {
-  return `Silueta ${VIEW_ADJECTIVES[view]}`
-}
-
-function regionLabel(label: string, view: MuscleView): string {
-  return `${label}, silueta ${VIEW_ADJECTIVES[view]}`
-}
-
 function muscleRegionClass(isSelected: boolean): string {
   return [
     'group cursor-pointer transition-colors duration-200 motion-reduce:transition-none',
@@ -74,8 +57,12 @@ function muscleRegionClass(isSelected: boolean): string {
 }
 
 function MuscleRegion({ muscle, view, isSelected, paths, onToggle }: MuscleRegionProps) {
+  const { t, dict } = useI18n()
   const toggle = () => onToggle(muscle)
-  const label = regionLabel(MUSCLE_LABELS[muscle], view)
+  const label = t('muscles.region', {
+    label: dict.muscles[muscle],
+    view: t(VIEW_ADJECTIVE_KEYS[view]),
+  })
 
   const handleKeyDown = (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
@@ -154,11 +141,14 @@ const BICEP_PATHS: readonly string[] = [
 ]
 
 function FrontBody({ selected, onToggle }: BodyMapProps) {
+  const { t } = useI18n()
   return (
     <svg
       data-testid="muscle-map"
       role="group"
-      aria-label={silhouetteLabel('front')}
+      aria-label={t('muscles.silhouette', {
+        view: t(VIEW_ADJECTIVE_KEYS.front),
+      })}
       viewBox="0 0 200 320"
       className="mx-auto h-auto w-full max-w-[190px]"
     >
@@ -223,11 +213,14 @@ const HAMSTRING_GLUTE_PATHS: readonly string[] = [
 ]
 
 function BackBody({ selected, onToggle }: BodyMapProps) {
+  const { t } = useI18n()
   return (
     <svg
       data-testid="muscle-map"
       role="group"
-      aria-label={silhouetteLabel('back')}
+      aria-label={t('muscles.silhouette', {
+        view: t(VIEW_ADJECTIVE_KEYS.back),
+      })}
       viewBox="0 0 200 320"
       className="mx-auto h-auto w-full max-w-[190px]"
     >
@@ -327,11 +320,12 @@ function muscleButtonClass(isSelected: boolean): string {
 }
 
 export function MuscleSelector({ selectedMuscles, onToggle }: MuscleSelectorProps) {
+  const { t, dict } = useI18n()
   const [view, setView] = useState<MuscleView>('front')
   const titleId = useId()
   const selected = new Set<MuscleId>(selectedMuscles)
   const muscles = view === 'front' ? FRONT_MUSCLES : BACK_MUSCLES
-  const viewAdjective = VIEW_ADJECTIVES[view]
+  const viewAdjective = t(VIEW_ADJECTIVE_KEYS[view])
 
   return (
     <section
@@ -341,21 +335,28 @@ export function MuscleSelector({ selectedMuscles, onToggle }: MuscleSelectorProp
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id={titleId} className="text-lg font-black text-ink-50">
-            Grupos musculares
+            {t('muscles.title')}
           </h2>
-          <p className="mt-1 text-sm text-ink-400">
-            Elige los músculos que quieres trabajar.
-          </p>
+          <p className="mt-1 text-sm text-ink-400">{t('muscles.body')}</p>
         </div>
         <span
           aria-live="polite"
           className="shrink-0 rounded-full border border-ink-700 bg-ink-800 px-3 py-1 text-xs font-semibold text-ink-200"
         >
-          {selected.size} seleccionado{selected.size === 1 ? '' : 's'}
+          {t(
+            selected.size === 1
+              ? 'muscles.selected.one'
+              : 'muscles.selected.other',
+            { count: selected.size },
+          )}
         </span>
       </div>
 
-      <div role="group" aria-label="Vista del cuerpo" className="mt-4 grid grid-cols-2 gap-2">
+      <div
+        role="group"
+        aria-label={t('muscles.viewAria')}
+        className="mt-4 grid grid-cols-2 gap-2"
+      >
         {VIEWS.map((option) => {
           const isActive = option.id === view
           return (
@@ -367,7 +368,7 @@ export function MuscleSelector({ selectedMuscles, onToggle }: MuscleSelectorProp
               className={viewButtonClass(isActive)}
             >
               <ViewGlyph view={option.id} />
-              <span>{option.label}</span>
+              <span>{t(option.labelKey)}</span>
             </button>
           )
         })}
@@ -376,7 +377,7 @@ export function MuscleSelector({ selectedMuscles, onToggle }: MuscleSelectorProp
       <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,190px)_1fr] sm:items-start">
         <div className="rounded-3xl border border-ink-800 bg-ink-950/60 px-3 py-4">
           <p className="mb-2 text-center text-xs font-semibold tracking-wide text-ink-400 uppercase">
-            Vista {viewAdjective}
+            {t('muscles.viewLabel', { view: viewAdjective })}
           </p>
           {view === 'front' ? (
             <FrontBody selected={selected} onToggle={onToggle} />
@@ -384,17 +385,17 @@ export function MuscleSelector({ selectedMuscles, onToggle }: MuscleSelectorProp
             <BackBody selected={selected} onToggle={onToggle} />
           )}
           <p className="mt-2 text-center text-[11px] font-medium text-ink-400">
-            Toca una zona del cuerpo o usa la lista.
+            {t('muscles.tapHint')}
           </p>
         </div>
 
         <ul
-          aria-label={`Grupos musculares de la vista ${viewAdjective}`}
+          aria-label={t('muscles.listAria', { view: viewAdjective })}
           className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2"
         >
           {muscles.map((muscle) => {
             const isSelected = selected.has(muscle)
-            const label = MUSCLE_LABELS[muscle]
+            const label = dict.muscles[muscle]
             return (
               <li key={muscle}>
                 <button

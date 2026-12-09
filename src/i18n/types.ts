@@ -93,6 +93,13 @@ export type MessageKey =
   | 'equipment.optional'
   | 'equipment.optionalSuffix'
   | 'equipment.selected'
+  | 'equipment.detail.bodyweight'
+  | 'equipment.detail.dumbbell'
+  | 'equipment.detail.kettlebell'
+  | 'equipment.detail.pushupBoard'
+  | 'equipment.detail.abRoller'
+  | 'equipment.detail.barbell'
+  | 'equipment.detail.band'
   // MuscleSelector
   | 'muscles.title'
   | 'muscles.body'

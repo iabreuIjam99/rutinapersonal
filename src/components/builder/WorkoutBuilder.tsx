@@ -9,6 +9,8 @@ import type {
   Phase,
 } from '../../data/routine'
 import { FULL_BODY_MUSCLES } from '../../data/routine'
+import { useI18n } from '../../i18n/LocaleProvider'
+import type { MessageKey } from '../../i18n/types'
 import { formatTarget } from '../../engine/format'
 import {
   filterCompatibleExercises,
@@ -18,7 +20,6 @@ import {
   replacementOptions,
   toggleFullBody,
 } from '../../engine/workoutBuilder'
-import { IMPACT_LABELS } from '../../engine/bmi'
 import {
   loadEquipmentSelection,
   saveEquipmentSelection,
@@ -42,21 +43,10 @@ type Step = 1 | 2 | 3
 const MIN_EXERCISES = 3
 const MAX_EXERCISES = 10
 
-const MUSCLE_LABELS: Record<MuscleId, string> = {
-  chest: 'Pecho',
-  back: 'Espalda',
-  shoulders: 'Hombros',
-  biceps: 'Bíceps',
-  triceps: 'Tríceps',
-  core: 'Abdomen/Core',
-  quadriceps: 'Cuádriceps',
-  'hamstrings-glutes': 'Femorales/Glúteos',
-}
-
-const STEPS: readonly { value: Step; label: string }[] = [
-  { value: 1, label: 'Equipo' },
-  { value: 2, label: 'Músculos' },
-  { value: 3, label: 'Ejercicios' },
+const STEPS: readonly { value: Step; labelKey: MessageKey }[] = [
+  { value: 1, labelKey: 'builder.step.equipment' },
+  { value: 2, labelKey: 'builder.step.muscles' },
+  { value: 3, labelKey: 'builder.step.exercises' },
 ]
 
 const secondaryControlClass = [
@@ -79,12 +69,6 @@ function canContinue(step: Step, equipmentCount: number, muscleCount: number): b
   return true
 }
 
-function insufficientMessage(count: number, impactLevel: ImpactLevel): string {
-  const noun = count === 1 ? 'ejercicio' : 'ejercicios'
-  const impactLabel = IMPACT_LABELS[impactLevel].toLowerCase()
-  return `No hay suficientes ejercicios compatibles. Con este equipo, estos músculos y un techo de ${impactLabel} solo hay ${count} ${noun}; necesitas al menos 5. Ajusta el nivel de impacto, el equipo o los músculos.`
-}
-
 const IMPACT_OPTIONS: readonly ImpactLevel[] = ['low', 'moderate', 'high']
 
 export function WorkoutBuilder({
@@ -94,6 +78,7 @@ export function WorkoutBuilder({
   disabled = false,
   recommendedImpact = 'high',
 }: WorkoutBuilderProps) {
+  const { t, dict } = useI18n()
   const [step, setStep] = useState<Step>(1)
   const [equipment, setEquipment] = useState<readonly EquipmentId[]>(() =>
     loadEquipmentSelection(),
@@ -106,6 +91,15 @@ export function WorkoutBuilder({
   const [sheetExerciseId, setSheetExerciseId] = useState<ExerciseId | null>(null)
   const [starting, setStarting] = useState(false)
   const lastRecommendedImpact = useRef(recommendedImpact)
+
+  const insufficientMessage = (
+    count: number,
+    impactLevel: ImpactLevel,
+  ): string =>
+    t(count === 1 ? 'builder.insufficient.one' : 'builder.insufficient.other', {
+      impact: dict.impact[impactLevel].toLowerCase(),
+      count,
+    })
 
   useEffect(() => {
     if (lastRecommendedImpact.current === recommendedImpact) return
@@ -254,10 +248,10 @@ export function WorkoutBuilder({
 
   return (
     <section
-      aria-label="Constructor de entrenamiento"
+      aria-label={t('builder.aria')}
       className="rounded-4xl border border-ink-700 bg-ink-900 p-4 sm:p-5"
     >
-      <nav aria-label="Progreso del constructor">
+      <nav aria-label={t('builder.progressAria')}>
         <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-xs font-semibold sm:text-sm">
           {STEPS.map((item) => {
             const active = step === item.value
@@ -280,7 +274,7 @@ export function WorkoutBuilder({
                         : 'border-ink-700 bg-ink-900 text-ink-400',
                   ].join(' ')}
                 >
-                  {item.value} {item.label}
+                  {item.value} {t(item.labelKey)}
                 </span>
               </li>
             )
@@ -291,9 +285,11 @@ export function WorkoutBuilder({
       {step === 1 ? (
         <div className="mt-5 space-y-4">
           <div>
-            <h2 className="text-lg font-black text-ink-50">Equipo disponible</h2>
+            <h2 className="text-lg font-black text-ink-50">
+              {t('builder.equipment.title')}
+            </h2>
             <p className="mt-1 text-sm text-ink-400">
-              Elige todo el equipo al que tengas acceso. Puedes combinar varios.
+              {t('builder.equipment.body')}
             </p>
           </div>
 
@@ -304,7 +300,7 @@ export function WorkoutBuilder({
 
           {equipment.length === 0 ? (
             <p className="text-sm font-semibold text-ember-400" role="status">
-              Selecciona al menos un equipo para continuar.
+              {t('builder.equipment.required')}
             </p>
           ) : null}
         </div>
@@ -314,9 +310,11 @@ export function WorkoutBuilder({
         <div className="mt-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-ink-50">Músculos</h2>
+              <h2 className="text-lg font-black text-ink-50">
+                {t('builder.muscles.title')}
+              </h2>
               <p className="mt-1 text-sm text-ink-400">
-                Señala los grupos que quieres entrenar.
+                {t('builder.muscles.body')}
               </p>
             </div>
             <button
@@ -332,7 +330,7 @@ export function WorkoutBuilder({
                   : 'border-ember-500/60 bg-ember-500/15 text-ember-400 hover:bg-ember-500/25',
               ].join(' ')}
             >
-              Full Body (Cuerpo completo)
+              {t('builder.muscles.fullBody')}
             </button>
           </div>
 
@@ -340,7 +338,7 @@ export function WorkoutBuilder({
 
           {muscles.length === 0 ? (
             <p className="text-sm font-semibold text-ember-400" role="status">
-              Elige al menos un grupo muscular para continuar.
+              {t('builder.muscles.required')}
             </p>
           ) : null}
 
@@ -359,21 +357,34 @@ export function WorkoutBuilder({
         <div className="mt-5 space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="text-lg font-black text-ink-50">Ejercicios</h2>
+              <h2 className="text-lg font-black text-ink-50">
+                {t('builder.exercises.title')}
+              </h2>
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-400">
-                <span>{phase.label}</span>
+                <span>{dict.phases[phase.id].label}</span>
                 <span aria-hidden="true">·</span>
-                <span>Descanso {phase.restSeconds} s entre series</span>
+                <span>
+                  {t('builder.exercises.rest', { seconds: phase.restSeconds })}
+                </span>
               </p>
             </div>
             <span className="shrink-0 rounded-full border border-ink-700 bg-ink-800 px-3 py-1 text-xs font-semibold text-ink-200">
-              {plan.length} de {MAX_EXERCISES} ejercicios
+              {t('builder.exercises.count', {
+                count: plan.length,
+                max: MAX_EXERCISES,
+              })}
             </span>
           </div>
 
           <div className="space-y-2 rounded-2xl border border-ink-700 bg-ink-950/40 p-3">
-            <p className="text-sm font-semibold text-ink-200">Nivel de impacto</p>
-            <div role="group" aria-label="Nivel de impacto" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <p className="text-sm font-semibold text-ink-200">
+              {t('builder.impact.title')}
+            </p>
+            <div
+              role="group"
+              aria-label={t('builder.impact.title')}
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
               {IMPACT_OPTIONS.map((option) => {
                 const pressed = option === impactLevel
                 return (
@@ -391,13 +402,15 @@ export function WorkoutBuilder({
                         : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-600',
                     ].join(' ')}
                   >
-                    {IMPACT_LABELS[option]}
+                    {dict.impact[option]}
                   </button>
                 )
               })}
             </div>
             <p className="text-xs text-ink-400">
-              Recomendado según tu perfil: {IMPACT_LABELS[recommendedImpact]}.
+              {t('builder.impact.recommended', {
+                impact: dict.impact[recommendedImpact],
+              })}
             </p>
             {impactWarning ? (
               <p role="alert" className="text-sm font-semibold text-ember-400">
@@ -406,7 +419,7 @@ export function WorkoutBuilder({
             ) : null}
           </div>
 
-          <ol aria-label="Ejercicios del entrenamiento" className="space-y-3">
+          <ol aria-label={t('builder.exerciseListAria')} className="space-y-3">
             {plan.map((exerciseId, index) => {
               const exercise = catalogById.get(exerciseId)
               if (!exercise) return null
@@ -436,7 +449,9 @@ export function WorkoutBuilder({
 
                     <button
                       type="button"
-                      aria-label={`Ver técnica de ${exercise.name}`}
+                      aria-label={t('builder.viewTechnique', {
+                        name: exercise.name,
+                      })}
                       onClick={() => setSheetExerciseId(exercise.id)}
                       className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 p-1 transition-colors hover:border-ink-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400 motion-reduce:transition-none"
                     >
@@ -453,10 +468,10 @@ export function WorkoutBuilder({
                         {exercise.name}
                       </p>
                       <p className="mt-1 text-xs font-medium text-ember-400">
-                        {MUSCLE_LABELS[exercise.primaryMuscle]}
+                        {dict.muscles[exercise.primaryMuscle]}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-400">
-                        <span>{target.sets} series</span>
+                        <span>{t('builder.sets', { count: target.sets })}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-semibold text-ink-200">
                           {formatTarget(target)}
@@ -468,7 +483,7 @@ export function WorkoutBuilder({
                   <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <button
                       type="button"
-                      aria-label={`Cambiar ${exercise.name}`}
+                      aria-label={t('builder.changeAria', { name: exercise.name })}
                       disabled={options.length === 0}
                       onClick={() => {
                         const nextId = options[Math.floor(Math.random() * options.length)]
@@ -477,13 +492,13 @@ export function WorkoutBuilder({
                       className={secondaryControlClass}
                     >
                       <Shuffle aria-hidden="true" className="h-4 w-4" />
-                      Cambiar
+                      {t('builder.change')}
                     </button>
 
                     <div className="flex items-center gap-2 sm:justify-end">
                       <button
                         type="button"
-                        aria-label={`Subir ${exercise.name}`}
+                        aria-label={t('builder.moveUp', { name: exercise.name })}
                         disabled={index === 0}
                         onClick={() => handleMove(index, -1)}
                         className={secondaryControlClass}
@@ -492,7 +507,7 @@ export function WorkoutBuilder({
                       </button>
                       <button
                         type="button"
-                        aria-label={`Bajar ${exercise.name}`}
+                        aria-label={t('builder.moveDown', { name: exercise.name })}
                         disabled={index === plan.length - 1}
                         onClick={() => handleMove(index, 1)}
                         className={secondaryControlClass}
@@ -501,7 +516,7 @@ export function WorkoutBuilder({
                       </button>
                       <button
                         type="button"
-                        aria-label={`Eliminar ${exercise.name}`}
+                        aria-label={t('builder.remove', { name: exercise.name })}
                         disabled={plan.length <= MIN_EXERCISES}
                         onClick={() => handleRemove(index)}
                         className={[
@@ -520,7 +535,7 @@ export function WorkoutBuilder({
 
           <div className="space-y-2">
             <select
-              aria-label="Añadir ejercicio compatible"
+              aria-label={t('builder.addAria')}
               value=""
               disabled={
                 plan.length >= MAX_EXERCISES || unusedExercises.length === 0
@@ -534,10 +549,10 @@ export function WorkoutBuilder({
             >
               <option value="">
                 {plan.length >= MAX_EXERCISES
-                  ? 'Máximo de 10 ejercicios alcanzado'
+                  ? t('builder.add.max')
                   : unusedExercises.length === 0
-                    ? 'No quedan ejercicios compatibles'
-                    : 'Añadir ejercicio compatible…'}
+                    ? t('builder.add.none')
+                    : t('builder.add.placeholder')}
               </option>
               {unusedExercises.map((exercise) => (
                 <option key={exercise.id} value={exercise.id}>
@@ -547,8 +562,10 @@ export function WorkoutBuilder({
             </select>
 
             <p className="text-xs text-ink-400">
-              Puedes editar entre {MIN_EXERCISES} y {MAX_EXERCISES} ejercicios. Los
-              cambios se aplican solo a esta sesión.
+              {t('builder.editHint', {
+                min: MIN_EXERCISES,
+                max: MAX_EXERCISES,
+              })}
             </p>
           </div>
         </div>
@@ -557,7 +574,7 @@ export function WorkoutBuilder({
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         {step > 1 ? (
           <BigButton variant="secondary" size="lg" fullWidth onClick={handleBack}>
-            ← Anterior
+            {t('builder.back')}
           </BigButton>
         ) : null}
 
@@ -571,7 +588,7 @@ export function WorkoutBuilder({
               void handleStart()
             }}
           >
-            Empezar entrenamiento
+            {t('builder.start')}
           </BigButton>
         ) : (
           <BigButton
@@ -581,7 +598,7 @@ export function WorkoutBuilder({
             disabled={!canContinue(step, equipment.length, muscles.length)}
             onClick={handleContinue}
           >
-            Continuar →
+            {t('builder.continue')}
           </BigButton>
         )}
       </div>

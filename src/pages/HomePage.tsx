@@ -7,12 +7,13 @@ import { PhaseBadge } from '../components/PhaseBadge'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
 import { ProfileForm } from '../components/ProfileForm'
-import { formatEstimate, greetingForHour } from '../engine/format'
+import { formatEstimate, greetingKeyForHour } from '../engine/format'
+import { useI18n } from '../i18n/LocaleProvider'
 import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
 import type { ExerciseId } from '../data/routine'
 import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
-import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
+import { calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
 import { findNextProgramSession, loadProgramProgress } from '../data/programProgress'
 import { getProgram } from '../data/programs'
 import { loadDashboard } from '../services/sessionService'
@@ -30,27 +31,29 @@ function QuickRoutineCard({
   onStart: () => void
   onContinue: () => void
 }) {
+  const { t } = useI18n()
+
   return (
     <section
-      aria-label="Acceso rápido"
+      aria-label={t('home.quick.aria')}
       className="rounded-2xl border border-ember-500/50 bg-ember-500/10 p-4 space-y-3"
     >
       <div>
-        <h2 className="text-lg font-bold text-ink-50">Rutina matutina rápida</h2>
-        <p className="mt-1 text-sm text-ink-300">7 ejercicios · fase actual</p>
+        <h2 className="text-lg font-bold text-ink-50">{t('home.quick.title')}</h2>
+        <p className="mt-1 text-sm text-ink-300">{t('home.quick.subtitle')}</p>
       </div>
       {hasLiveSession ? (
         <BigButton size="xl" fullWidth onClick={onContinue}>
-          Continuar entrenamiento
+          {t('home.quick.continue')}
         </BigButton>
       ) : (
         <BigButton size="xl" fullWidth onClick={onStart}>
-          Rutina matutina rápida (7 ejercicios)
+          {t('home.quick.start')}
         </BigButton>
       )}
       {startError && (
         <p role="alert" className="text-sm font-semibold text-ember-400">
-          No pudimos iniciar la sesión
+          {t('home.quick.startError')}
         </p>
       )}
     </section>
@@ -74,31 +77,37 @@ function ProgramContinuationCard({
   onStart: () => void
   onContinue: () => void
 }) {
+  const { t } = useI18n()
+
   return (
     <section
-      aria-label="Programa en curso"
+      aria-label={t('home.program.aria')}
       className="rounded-2xl border border-mint-500/50 bg-mint-500/10 p-4 space-y-3"
     >
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-mint-500">
-          Programa activo
+          {t('home.program.active')}
         </p>
         <h2 className="mt-1 text-lg font-bold text-ink-50">
-          {`Continuar programa: ${programTitle} · Sem. ${weekNumber} - ${sessionTitle}`}
+          {t('home.program.title', {
+            title: programTitle,
+            week: weekNumber,
+            session: sessionTitle,
+          })}
         </h2>
       </div>
       {hasLiveSession ? (
         <BigButton size="xl" fullWidth onClick={onContinue}>
-          Continuar entrenamiento
+          {t('home.quick.continue')}
         </BigButton>
       ) : (
         <BigButton size="xl" fullWidth onClick={onStart}>
-          Continuar programa
+          {t('home.program.continue')}
         </BigButton>
       )}
       {startError && (
         <p role="alert" className="text-sm font-semibold text-ember-400">
-          No pudimos iniciar la sesión del programa
+          {t('home.program.startError')}
         </p>
       )}
     </section>
@@ -107,6 +116,7 @@ function ProgramContinuationCard({
 
 export default function HomePage() {
   const { session, start } = useSession()
+  const { t, dict } = useI18n()
   const navigate = useNavigate()
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [data, setData] = useState<DashboardData | null>(null)
@@ -207,7 +217,11 @@ export default function HomePage() {
     ? (() => {
         const bmi = calculateBmi(profile)
         const category = getBmiCategory(bmi)
-        return `IMC ${bmi.toFixed(1)} · ${BMI_CATEGORY_LABELS[category]} · ${IMPACT_LABELS[recommendedImpact]} recomendado`
+        return t('home.profileBadge', {
+          bmi: bmi.toFixed(1),
+          category: dict.bmi[category],
+          impact: dict.impact[recommendedImpact],
+        })
       })()
     : null
 
@@ -220,12 +234,20 @@ export default function HomePage() {
     />
   )
 
+  const activeProgramText = activeProgram
+    ? dict.programs[activeProgram.id]
+    : undefined
+  const nextProgramSessionText =
+    activeProgramText && nextProgramSession
+      ? activeProgramText.sessions[nextProgramSession.session.id]
+      : undefined
+
   const programCard =
-    activeProgram && nextProgramSession ? (
+    activeProgram && nextProgramSession && activeProgramText && nextProgramSessionText ? (
       <ProgramContinuationCard
-        programTitle={activeProgram.title}
+        programTitle={activeProgramText.title}
         weekNumber={nextProgramSession.week.weekNumber}
-        sessionTitle={nextProgramSession.session.title}
+        sessionTitle={nextProgramSessionText.title}
         hasLiveSession={hasLiveSession}
         startError={programStartError}
         onStart={() => void onStartProgram()}
@@ -239,7 +261,7 @@ export default function HomePage() {
         <UpdateBanner />
         {quickCard}
         <div data-testid="home-loading" className="text-sm text-ink-400">
-          Preparando tu rutina
+          {t('home.loading')}
         </div>
       </div>
     )
@@ -250,9 +272,9 @@ export default function HomePage() {
       <div className="px-4 pt-6 space-y-4 text-center">
         <UpdateBanner />
         {quickCard}
-        <p className="text-ink-400">No pudimos leer tus datos guardados</p>
+        <p className="text-ink-400">{t('home.error')}</p>
         <BigButton variant="secondary" fullWidth onClick={onRetry}>
-          Reintentar
+          {t('home.retry')}
         </BigButton>
       </div>
     )
@@ -260,12 +282,15 @@ export default function HomePage() {
 
   const dashboard = data!
   const sessionsInPhase = dashboard.progress.sessionsInPhase
+  const greeting = t(greetingKeyForHour(new Date().getHours()))
 
   return (
     <div className="pt-6 pb-4 px-4 space-y-6">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold text-ink-50">
-          {profile ? `${greetingForHour(new Date().getHours())}, ${profile.firstName}` : greetingForHour(new Date().getHours())}
+          {profile
+            ? t('home.greeting.withName', { greeting, name: profile.firstName })
+            : greeting}
         </h1>
         {profileBadge ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -275,7 +300,7 @@ export default function HomePage() {
               state={{ from: '/' }}
               className="text-sm font-semibold text-ember-400 underline underline-offset-4"
             >
-              Editar perfil
+              {t('home.editProfile')}
             </Link>
           </div>
         ) : null}
@@ -286,13 +311,15 @@ export default function HomePage() {
       {!profile && !hideOnboarding ? (
         <section className="rounded-2xl border border-ink-700 bg-ink-900 p-4 space-y-3">
           <div>
-            <h2 className="text-lg font-bold text-ink-50">Personaliza tu rutina</h2>
+            <h2 className="text-lg font-bold text-ink-50">
+              {t('home.onboarding.title')}
+            </h2>
             <p className="mt-1 text-sm text-ink-400">
-              Guarda tu perfil para calcular tu IMC y recomendar el impacto adecuado. Es opcional.
+              {t('home.onboarding.body')}
             </p>
           </div>
           <ProfileForm
-            submitLabel="Guardar perfil"
+            submitLabel={t('home.saveProfile')}
             onSubmit={onProfileSaved}
             onCancel={() => setHideOnboarding(true)}
             compact
@@ -306,13 +333,15 @@ export default function HomePage() {
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4 space-y-3">
         <div className="flex items-center gap-3">
           <PhaseBadge phaseId={dashboard.progress.phase.id} />
-          <span className="text-xs text-ink-400">{dashboard.progress.phase.tagline}</span>
+          <span className="text-xs text-ink-400">
+            {dict.phases[dashboard.progress.phase.id].tagline}
+          </span>
         </div>
         <ProgressBar value={sessionsInPhase} max={8} />
         <p className="text-sm font-medium text-ink-200">
           {sessionsInPhase >= 8
-            ? 'Bloque completo'
-            : `Sesión ${sessionsInPhase + 1} de 8`}
+            ? t('home.phase.complete')
+            : t('home.phase.session', { current: sessionsInPhase + 1, total: 8 })}
         </p>
       </section>
 
@@ -320,17 +349,23 @@ export default function HomePage() {
         {dashboard.streak > 0 && (
           <span className="flex items-center gap-1">
             <Flame className="h-4 w-4 text-ember-500" />
-            {dashboard.streak} días
+            {t(
+              dashboard.streak === 1 ? 'home.streak.one' : 'home.streak.other',
+              { count: dashboard.streak },
+            )}
           </span>
         )}
         <span>
-          {formatEstimate(dashboard.estimateSeconds)} · {dashboard.todayPlan.length} series
+          {t('home.estimate', {
+            estimate: formatEstimate(dashboard.estimateSeconds),
+            sets: dashboard.todayPlan.length,
+          })}
         </span>
       </div>
 
       {builderError && (
         <p role="alert" className="text-sm font-semibold text-ember-400">
-          No pudimos iniciar el entrenamiento. Inténtalo de nuevo.
+          {t('home.builderError')}
         </p>
       )}
 

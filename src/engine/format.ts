@@ -29,21 +29,57 @@ export function formatTarget(target: ExerciseTarget): string {
   return `${target.seconds} s`
 }
 
-export function formatShortDate(dateKey: string): string {
+export type FormatLocale = 'es' | 'en'
+
+const DATE_LOCALES: Record<FormatLocale, string> = {
+  es: 'es-ES',
+  en: 'en-US',
+}
+
+export function formatShortDate(
+  dateKey: string,
+  locale: FormatLocale = 'es',
+): string {
   const [year = 1970, month = 1, day = 1] = dateKey.split('-').map(Number)
   const date = new Date(year, month - 1, day)
-  const monthLabel = date.toLocaleString('es-ES', { month: 'short' })
+  const monthLabel = date.toLocaleString(DATE_LOCALES[locale], { month: 'short' })
   return `${date.getDate()} ${monthLabel}`
 }
 
-export function greetingForHour(hour: number): string {
+export type GreetingKey =
+  | 'home.greeting.morning'
+  | 'home.greeting.afternoon'
+  | 'home.greeting.evening'
+
+const GREETINGS: Record<FormatLocale, Record<GreetingKey, string>> = {
+  es: {
+    'home.greeting.morning': 'Buenos días',
+    'home.greeting.afternoon': 'Buenas tardes',
+    'home.greeting.evening': 'Buenas noches',
+  },
+  en: {
+    'home.greeting.morning': 'Good morning',
+    'home.greeting.afternoon': 'Good afternoon',
+    'home.greeting.evening': 'Good evening',
+  },
+}
+
+/** Message key for the greeting that matches the given hour. */
+export function greetingKeyForHour(hour: number): GreetingKey {
   if (hour >= 5 && hour < 12) {
-    return 'Buenos días'
+    return 'home.greeting.morning'
   }
   if (hour >= 12 && hour < 20) {
-    return 'Buenas tardes'
+    return 'home.greeting.afternoon'
   }
-  return 'Buenas noches'
+  return 'home.greeting.evening'
+}
+
+export function greetingForHour(
+  hour: number,
+  locale: FormatLocale = 'es',
+): string {
+  return GREETINGS[locale][greetingKeyForHour(hour)]
 }
 
 export function formatSessionDuration(seconds: number): string {

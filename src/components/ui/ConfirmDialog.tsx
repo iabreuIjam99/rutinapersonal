@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { useI18n } from '../../i18n/LocaleProvider'
 import { BigButton } from './BigButton'
 
 export interface ConfirmDialogProps {
@@ -18,11 +19,14 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Abandonar sesión',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useI18n()
+  const resolvedConfirmLabel = confirmLabel ?? t('dialog.confirmDefault')
+  const resolvedCancelLabel = cancelLabel ?? t('dialog.cancelDefault')
   const titleId = useId()
   const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -106,7 +110,7 @@ export function ConfirmDialog({
               onCancel()
             }}
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </BigButton>
           <BigButton
             variant="primary"
@@ -116,7 +120,7 @@ export function ConfirmDialog({
               onConfirm()
             }}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </BigButton>
         </div>
       </div>
