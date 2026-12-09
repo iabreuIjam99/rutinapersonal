@@ -1,10 +1,13 @@
+import { useI18n } from '../i18n/LocaleProvider'
+
 export function ExerciseSvg({ className }: { className?: string }) {
+  const { t } = useI18n()
   return (
     <svg
       data-testid="exercise-svg"
       viewBox="0 0 120 120"
       role="img"
-      aria-label="Demostración de técnica"
+      aria-label={t('technique.demoShort')}
       className={className}
       stroke="currentColor"
       strokeWidth={6}

@@ -65,6 +65,10 @@ describe('ExerciseAnimator', () => {
   it('calentamiento usa el SVG y no ofrece pausa', () => {
     renderAnimator('calentamiento')
     expect(screen.getByTestId('exercise-svg')).toBeInTheDocument()
+    expect(screen.getByTestId('exercise-svg')).toHaveAttribute(
+      'aria-label',
+      'Demostración de técnica',
+    )
     expect(screen.queryByRole('button', { name: /pausar|reanudar/i })).not.toBeInTheDocument()
     expect(screen.queryByTestId('exercise-frame-0')).not.toBeInTheDocument()
   })

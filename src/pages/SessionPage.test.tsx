@@ -240,6 +240,14 @@ describe('SessionPage', () => {
     expect(screen.getByRole('button', { name: 'Exit' })).toBeInTheDocument()
   })
 
+  test('en inglés el SVG de técnica usa la etiqueta traducida', () => {
+    renderSessionEnglish(makeContext({ session: buildSession() }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'View technique' }))
+
+    expect(screen.getByTestId('exercise-svg')).toHaveAttribute('aria-label', 'Technique demo')
+  })
+
   test('en inglés muestra el diálogo de salida traducido', () => {
     renderSessionEnglish(makeContext({ session: buildSession() }))
 
