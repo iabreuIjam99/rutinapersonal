@@ -161,6 +161,7 @@ export type MessageKey =
   | 'rest.title'
   | 'rest.finished'
   | 'rest.remaining'
+  | 'rest.secondsRemaining'
   | 'rest.next'
   | 'rest.skip'
   // SummaryPage
@@ -187,6 +188,7 @@ export type MessageKey =
   | 'progress.retry'
   | 'progress.loading'
   | 'progress.title'
+  | 'progress.defaultLabel'
   | 'progress.totalSessions'
   | 'progress.streak.one'
   | 'progress.streak.other'
@@ -253,9 +255,13 @@ export type MessageKey =
   | 'profileForm.error.weight'
   | 'profileForm.error.heightCm'
   | 'profileForm.error.heightFt'
-  // TechniqueSheet
+  // TechniqueSheet and technique media
   | 'technique.aria'
   | 'technique.close'
+  | 'technique.demo'
+  | 'technique.demoShort'
+  | 'technique.pause'
+  | 'technique.resume'
   // ConfirmDialog
   | 'dialog.confirmDefault'
   | 'dialog.cancelDefault'

@@ -165,6 +165,7 @@ export const es: Dictionary = {
     'rest.title': 'Descanso',
     'rest.finished': 'Descanso terminado',
     'rest.remaining': '{clock} restantes',
+    'rest.secondsRemaining': '{count} segundos restantes',
     'rest.next': 'Siguiente: {name}',
     'rest.skip': 'Saltar descanso',
     // SummaryPage
@@ -191,6 +192,7 @@ export const es: Dictionary = {
     'progress.retry': 'Reintentar',
     'progress.loading': 'Cargando progreso',
     'progress.title': 'Progreso',
+    'progress.defaultLabel': 'Progreso',
     'progress.totalSessions': 'Sesiones totales: {count}',
     'progress.streak.one': 'Racha: {count} día',
     'progress.streak.other': 'Racha: {count} días',
@@ -264,9 +266,13 @@ export const es: Dictionary = {
     'profileForm.error.heightCm': 'Estatura en cm mayor que 0.',
     'profileForm.error.heightFt':
       'Pies y pulgadas válidos (pulgadas menores que 12).',
-    // TechniqueSheet
+    // TechniqueSheet and technique media
     'technique.aria': 'Técnica: {name}',
     'technique.close': 'Cerrar',
+    'technique.demo': 'Demostración de la técnica',
+    'technique.demoShort': 'Demostración de técnica',
+    'technique.pause': 'Pausar',
+    'technique.resume': 'Reanudar',
     // ConfirmDialog
     'dialog.confirmDefault': 'Abandonar sesión',
     'dialog.cancelDefault': 'Cancelar',

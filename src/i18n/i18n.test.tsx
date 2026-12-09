@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { en } from './en'
@@ -18,6 +18,7 @@ function Probe() {
       <span data-testid="locale">{locale}</span>
       <span data-testid="greeting">{t('home.greeting.morning')}</span>
       <span data-testid="interpolated">{t('history.sets', { count: 3 })}</span>
+      <span data-testid="seconds-remaining">{t('rest.secondsRemaining', { count: 5 })}</span>
       <span data-testid="dictionary">{dict === en ? 'en' : dict === es ? 'es' : 'other'}</span>
       <button type="button" onClick={() => setLocale('en')}>
         switch
@@ -64,6 +65,15 @@ describe('loadLocale / saveLocale', () => {
     expect(loadLocale(blocked)).toBe('es')
     expect(saveLocale('en', blocked)).toBe(false)
   })
+
+  it('returns false when no storage is available', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+
+    expect(loadLocale()).toBe('es')
+    expect(saveLocale('en')).toBe(false)
+  })
 })
 
 describe('LocaleProvider', () => {
@@ -91,6 +101,7 @@ describe('LocaleProvider', () => {
 
     expect(screen.getByTestId('locale')).toHaveTextContent('en')
     expect(screen.getByTestId('greeting')).toHaveTextContent('Good morning')
+    expect(screen.getByTestId('seconds-remaining')).toHaveTextContent('5 seconds left')
     expect(screen.getByTestId('dictionary')).toHaveTextContent('en')
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
     expect(document.documentElement.lang).toBe('en')
@@ -115,6 +126,7 @@ describe('LocaleProvider', () => {
     )
 
     expect(screen.getByTestId('interpolated')).toHaveTextContent('3 series')
+    expect(screen.getByTestId('seconds-remaining')).toHaveTextContent('5 segundos restantes')
   })
 
   it('keeps working when the provided storage throws', () => {

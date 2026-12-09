@@ -39,7 +39,9 @@ export function saveLocale(
   storage?: Pick<Storage, 'setItem'>,
 ): boolean {
   try {
-    ;(storage ?? defaultStorage())?.setItem(LOCALE_STORAGE_KEY, locale)
+    const resolved = storage ?? defaultStorage()
+    if (resolved === null) return false
+    resolved.setItem(LOCALE_STORAGE_KEY, locale)
     return true
   } catch {
     // The app remains usable if the browser blocks local storage.
@@ -120,5 +122,7 @@ export function LocaleProvider({ children, storage }: LocaleProviderProps) {
 }
 
 export function useI18n(): I18nValue {
+  // Outside a provider we intentionally fall back to Spanish so legacy or
+  // not-yet-migrated component tests keep rendering without a provider.
   return useContext(I18nContext) ?? fallbackValue
 }

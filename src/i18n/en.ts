@@ -167,6 +167,7 @@ export const en: Dictionary = {
     'rest.title': 'Rest',
     'rest.finished': 'Rest over',
     'rest.remaining': '{clock} left',
+    'rest.secondsRemaining': '{count} seconds left',
     'rest.next': 'Next: {name}',
     'rest.skip': 'Skip rest',
     // SummaryPage
@@ -193,6 +194,7 @@ export const en: Dictionary = {
     'progress.retry': 'Retry',
     'progress.loading': 'Loading progress',
     'progress.title': 'Progress',
+    'progress.defaultLabel': 'Progress',
     'progress.totalSessions': 'Total sessions: {count}',
     'progress.streak.one': 'Streak: {count} day',
     'progress.streak.other': 'Streak: {count} days',
@@ -266,9 +268,13 @@ export const en: Dictionary = {
     'profileForm.error.heightCm': 'Height in cm greater than 0.',
     'profileForm.error.heightFt':
       'Valid feet and inches (inches less than 12).',
-    // TechniqueSheet
+    // TechniqueSheet and technique media
     'technique.aria': 'Technique: {name}',
     'technique.close': 'Close',
+    'technique.demo': 'Technique demonstration',
+    'technique.demoShort': 'Technique demo',
+    'technique.pause': 'Pause',
+    'technique.resume': 'Resume',
     // ConfirmDialog
     'dialog.confirmDefault': 'Discard session',
     'dialog.cancelDefault': 'Cancel',
