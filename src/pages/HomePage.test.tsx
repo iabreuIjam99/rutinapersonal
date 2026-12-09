@@ -11,6 +11,7 @@ import {
   programSessionKey,
 } from '../data/programProgress'
 import { getProgram } from '../data/programs'
+import { en } from '../i18n/en'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { LOCALE_STORAGE_KEY } from '../i18n/types'
 import HomePage from './HomePage'
@@ -440,6 +441,31 @@ describe('HomePage', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Personalize your routine' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dumbbells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bodyweight' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ab roller' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Body' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue →' }))
+
+    const list = screen.getByRole('list', { name: 'Workout exercises' })
+    const techniqueButton = within(list).getAllByRole('button', {
+      name: /^View technique for /,
+    })[0]
+    expect(techniqueButton).toBeDefined()
+
+    const label = techniqueButton!.getAttribute('aria-label') ?? ''
+    const exerciseName = label.replace('View technique for ', '')
+    expect(
+      Object.values(en.exercises).some((text) => text.name === exerciseName),
+    ).toBe(true)
+
+    fireEvent.click(techniqueButton!)
+
+    expect(
+      screen.getByRole('dialog', { name: `Technique: ${exerciseName}` }),
     ).toBeInTheDocument()
   })
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Flame } from 'lucide-react'
 import { BigButton } from '../components/ui/BigButton'
@@ -213,6 +213,15 @@ export default function HomePage() {
     ? recommendImpactLevel(calculateBmi(profile), profile.age)
     : 'moderate'
 
+  const localizedCatalog = useMemo(
+    () =>
+      EXERCISE_CATALOG.map((exercise) => ({
+        ...exercise,
+        ...dict.exercises[exercise.id],
+      })),
+    [dict],
+  )
+
   const profileBadge = profile
     ? (() => {
         const bmi = calculateBmi(profile)
@@ -370,7 +379,7 @@ export default function HomePage() {
       )}
 
       <WorkoutBuilder
-        catalog={EXERCISE_CATALOG}
+        catalog={localizedCatalog}
         phase={dashboard.progress.phase}
         onStart={onStartBuilder}
         disabled={hasLiveSession}

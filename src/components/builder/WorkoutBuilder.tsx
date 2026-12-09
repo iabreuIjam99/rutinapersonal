@@ -87,7 +87,10 @@ export function WorkoutBuilder({
   const [plan, setPlan] = useState<readonly ExerciseId[]>([])
   const [insufficientCount, setInsufficientCount] = useState<number | null>(null)
   const [impactLevel, setImpactLevel] = useState<ImpactLevel>(recommendedImpact)
-  const [impactWarning, setImpactWarning] = useState<string | null>(null)
+  const [impactWarning, setImpactWarning] = useState<{
+    count: number
+    impactLevel: ImpactLevel
+  } | null>(null)
   const [sheetExerciseId, setSheetExerciseId] = useState<ExerciseId | null>(null)
   const [starting, setStarting] = useState(false)
   const lastRecommendedImpact = useRef(recommendedImpact)
@@ -121,9 +124,10 @@ export function WorkoutBuilder({
       setPlan(result.exerciseIds)
       setImpactWarning(null)
     } else {
-      setImpactWarning(
-        insufficientMessage(result.availableIds.length, recommendedImpact),
-      )
+      setImpactWarning({
+        count: result.availableIds.length,
+        impactLevel: recommendedImpact,
+      })
     }
   }, [catalog, equipment, muscles, plan, recommendedImpact])
 
@@ -199,7 +203,7 @@ export function WorkoutBuilder({
     if (next === impactLevel) return
     const result = recalculatePlanForImpact(catalog, plan, equipment, muscles, next)
     if (result.status === 'insufficient') {
-      setImpactWarning(insufficientMessage(result.availableIds.length, next))
+      setImpactWarning({ count: result.availableIds.length, impactLevel: next })
       return
     }
     setPlan(result.exerciseIds)
@@ -414,7 +418,10 @@ export function WorkoutBuilder({
             </p>
             {impactWarning ? (
               <p role="alert" className="text-sm font-semibold text-ember-400">
-                {impactWarning}
+                {insufficientMessage(
+                  impactWarning.count,
+                  impactWarning.impactLevel,
+                )}
               </p>
             ) : null}
           </div>

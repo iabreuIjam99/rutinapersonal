@@ -42,8 +42,10 @@ export function formatShortDate(
 ): string {
   const [year = 1970, month = 1, day = 1] = dateKey.split('-').map(Number)
   const date = new Date(year, month - 1, day)
-  const monthLabel = date.toLocaleString(DATE_LOCALES[locale], { month: 'short' })
-  return `${date.getDate()} ${monthLabel}`
+  return date.toLocaleDateString(DATE_LOCALES[locale], {
+    day: 'numeric',
+    month: 'short',
+  })
 }
 
 export type GreetingKey =

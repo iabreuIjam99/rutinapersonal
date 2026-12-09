@@ -445,9 +445,9 @@ export const en: Dictionary = {
     'builder.muscles.required':
       'Choose at least one muscle group to continue.',
     'builder.insufficient.one':
-      'Not enough compatible exercises. With this equipment, these muscles and a {impact} ceiling there is only {count} exercise; you need at least 5. Adjust the impact level, equipment or muscles.',
+      'Not enough compatible exercises. With this equipment, these muscles and an impact ceiling of {impact}, there is only {count} exercise; you need at least 5. Adjust the impact level, equipment or muscles.',
     'builder.insufficient.other':
-      'Not enough compatible exercises. With this equipment, these muscles and a {impact} ceiling there are only {count} exercises; you need at least 5. Adjust the impact level, equipment or muscles.',
+      'Not enough compatible exercises. With this equipment, these muscles and an impact ceiling of {impact}, there are only {count} exercises; you need at least 5. Adjust the impact level, equipment or muscles.',
     'builder.exercises.title': 'Exercises',
     'builder.exercises.rest': 'Rest {seconds} s between sets',
     'builder.exercises.count': '{count} of {max} exercises',
