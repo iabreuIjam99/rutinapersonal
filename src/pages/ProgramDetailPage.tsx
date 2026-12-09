@@ -17,11 +17,10 @@ import {
   isProgramSessionCompleted,
   loadProgramProgress,
 } from '../data/programProgress'
-import { EQUIPMENT_LABELS } from '../data/equipment'
-import { IMPACT_LABELS } from '../engine/bmi'
 import { getPhase } from '../engine/phase'
 import { buildSessionPlan, estimateSessionSeconds } from '../engine/session'
 import { useSession } from '../services/SessionProvider'
+import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 
@@ -29,10 +28,6 @@ type DetailTab = 'about' | 'sessions'
 
 function programSessionTotal(program: TrainingProgram): number {
   return program.weeks.reduce((total, week) => total + week.sessions.length, 0)
-}
-
-function equipmentText(program: TrainingProgram): string {
-  return program.equipment.map((id) => EQUIPMENT_LABELS[id]).join(' · ')
 }
 
 function estimatedMinutesFor(
@@ -61,19 +56,20 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 }
 
 function ProgramNotFound() {
+  const { t } = useI18n()
+
   return (
     <div className="px-4 pt-6 pb-4 space-y-4">
-      <h1 className="text-xl font-semibold text-ink-50">Programa no encontrado</h1>
-      <p className="text-sm text-ink-400">
-        No pudimos encontrar el programa que buscas. Vuelve al catálogo para elegir
-        otro.
-      </p>
+      <h1 className="text-xl font-semibold text-ink-50">
+        {t('programDetail.notFound.title')}
+      </h1>
+      <p className="text-sm text-ink-400">{t('programDetail.notFound.body')}</p>
       <Link
         to="/programs"
         className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-ink-800 px-4 text-sm font-semibold text-ink-50 transition hover:bg-ink-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 motion-reduce:transition-none"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        Volver a programas
+        {t('programDetail.back')}
       </Link>
     </div>
   )
@@ -83,6 +79,7 @@ export default function ProgramDetailPage() {
   const { programId } = useParams<{ programId: string }>()
   const program = programId ? getProgram(programId) : undefined
   const { session, start } = useSession()
+  const { t, dict } = useI18n()
   const navigate = useNavigate()
 
   const [progress, setProgress] = useState<ProgramProgress>(() =>
@@ -102,10 +99,18 @@ export default function ProgramDetailPage() {
     return <ProgramNotFound />
   }
 
+  const text = dict.programs[program.id]
   const hasLiveSession = session !== null && session.status !== 'finished'
   const totalSessions = programSessionTotal(program)
   const completedCount = completedSessionsForProgram(program, progress)
   const isActive = progress.enrolledProgramId === program.id
+  const equipment = program.equipment
+    .map((id) => dict.equipment[id])
+    .join(' · ')
+  const progressText = t('programDetail.progress', {
+    completed: completedCount,
+    total: totalSessions,
+  })
 
   const onEnroll = (): void => {
     setProgress(enrollInProgram(program.id))
@@ -133,6 +138,7 @@ export default function ProgramDetailPage() {
   const currentWeek =
     program.weeks.find((week) => week.weekNumber === selectedWeek) ??
     program.weeks[0]!
+  const currentWeekText = text.weeks[currentWeek.weekNumber]
 
   return (
     <div className="px-4 pt-6 pb-4 space-y-5">
@@ -141,44 +147,40 @@ export default function ProgramDetailPage() {
         className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-2 text-sm font-semibold text-ink-300 transition hover:text-ink-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 motion-reduce:transition-none"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        Volver a programas
+        {t('programDetail.back')}
       </Link>
 
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-ink-700 px-2.5 py-0.5 text-xs font-semibold text-ink-200">
-            {program.level}
+            {dict.programLevels[program.level]}
           </span>
           <span className="rounded-full border border-ember-500/40 bg-ember-500/15 px-2.5 py-0.5 text-xs font-semibold text-ember-400">
-            {IMPACT_LABELS[program.impact]}
+            {dict.impact[program.impact]}
           </span>
         </div>
-        <h1 className="text-2xl font-bold text-ink-50">{program.title}</h1>
-        <p className="text-sm text-ink-300">{program.tagline}</p>
+        <h1 className="text-2xl font-bold text-ink-50">{text.title}</h1>
+        <p className="text-sm text-ink-300">{text.tagline}</p>
 
         {isActive ? (
           <div className="space-y-2 rounded-2xl border border-ink-700 bg-ink-800/50 p-4">
-            <p className="text-sm font-semibold text-ink-100">
-              {completedCount} de {totalSessions} sesiones completadas
-            </p>
+            <p className="text-sm font-semibold text-ink-100">{progressText}</p>
             <ProgressBar
               value={completedCount}
               max={totalSessions}
-              label="Progreso del programa"
+              label={t('programDetail.progressLabel')}
             />
           </div>
         ) : completedCount > 0 ? (
           <div className="space-y-2">
             <BigButton size="xl" fullWidth onClick={onEnroll}>
-              Reanudar programa
+              {t('programDetail.resume')}
             </BigButton>
-            <p className="text-sm text-ink-300">
-              {completedCount} de {totalSessions} sesiones completadas
-            </p>
+            <p className="text-sm text-ink-300">{progressText}</p>
           </div>
         ) : (
           <BigButton size="xl" fullWidth onClick={onEnroll}>
-            Inscribirse en este programa
+            {t('programDetail.enroll')}
           </BigButton>
         )}
       </header>
@@ -189,22 +191,21 @@ export default function ProgramDetailPage() {
           className="space-y-3 rounded-2xl border border-mint-500/40 bg-mint-500/10 p-4"
         >
           <p className="text-sm font-semibold text-ink-100">
-            Tienes un entrenamiento en curso. Termínalo o descártalo antes de
-            empezar otra sesión.
+            {t('programDetail.activeWarning')}
           </p>
           <BigButton
             size="xl"
             fullWidth
             onClick={() => navigate('/session')}
           >
-            Continuar entrenamiento
+            {t('programDetail.continue')}
           </BigButton>
         </section>
       ) : null}
 
       <div
         role="tablist"
-        aria-label="Detalles del programa"
+        aria-label={t('programDetail.tabsAria')}
         className="grid grid-cols-2 gap-2"
       >
         <button
@@ -221,7 +222,7 @@ export default function ProgramDetailPage() {
               : 'bg-ink-800 text-ink-300 hover:bg-ink-700',
           ].join(' ')}
         >
-          Acerca de
+          {t('programDetail.tab.about')}
         </button>
         <button
           type="button"
@@ -237,7 +238,7 @@ export default function ProgramDetailPage() {
               : 'bg-ink-800 text-ink-300 hover:bg-ink-700',
           ].join(' ')}
         >
-          Sesiones
+          {t('programDetail.tab.sessions')}
         </button>
       </div>
 
@@ -249,20 +250,26 @@ export default function ProgramDetailPage() {
         className="space-y-4"
       >
         <dl className="space-y-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <DetailRow label="Nivel">{program.level}</DetailRow>
-          <DetailRow label="Objetivo">{program.goal}</DetailRow>
-          <DetailRow label="Duración">{program.weeksCount} semanas</DetailRow>
-          <DetailRow label="Frecuencia">
-            {program.sessionsPerWeek} sesiones/semana
+          <DetailRow label={t('programDetail.level')}>
+            {dict.programLevels[program.level]}
           </DetailRow>
-          <DetailRow label="Tiempo por sesión">
-            ≈ {program.estimatedMinutes} min
+          <DetailRow label={t('programDetail.goal')}>{text.goal}</DetailRow>
+          <DetailRow label={t('programDetail.duration')}>
+            {t('programDetail.durationValue', { weeks: program.weeksCount })}
           </DetailRow>
-          <DetailRow label="Equipo">{equipmentText(program)}</DetailRow>
+          <DetailRow label={t('programDetail.frequency')}>
+            {t('programDetail.frequencyValue', {
+              sessions: program.sessionsPerWeek,
+            })}
+          </DetailRow>
+          <DetailRow label={t('programDetail.time')}>
+            {t('programDetail.timeValue', { minutes: program.estimatedMinutes })}
+          </DetailRow>
+          <DetailRow label={t('programDetail.equipment')}>
+            {equipment}
+          </DetailRow>
         </dl>
-        <p className="text-sm leading-relaxed text-ink-300">
-          {program.description}
-        </p>
+        <p className="text-sm leading-relaxed text-ink-300">{text.description}</p>
       </section>
 
       <section
@@ -274,7 +281,7 @@ export default function ProgramDetailPage() {
       >
         <div
           role="group"
-          aria-label="Semanas del programa"
+          aria-label={t('programDetail.weeksAria')}
           className="flex flex-wrap gap-2"
         >
           {program.weeks.map((week) => {
@@ -292,7 +299,7 @@ export default function ProgramDetailPage() {
                     : 'border-ink-700 bg-ink-800/50 text-ink-300 hover:border-ink-600',
                 ].join(' ')}
               >
-                Sem. {week.weekNumber}
+                {t('programDetail.week', { week: week.weekNumber })}
               </button>
             )
           })}
@@ -300,18 +307,18 @@ export default function ProgramDetailPage() {
 
         <div>
           <h3 className="text-base font-bold text-ink-50">
-            {currentWeek.title}
+            {currentWeekText.title}
           </h3>
-          <p className="mt-1 text-sm text-ink-400">{currentWeek.summary}</p>
+          <p className="mt-1 text-sm text-ink-400">{currentWeekText.summary}</p>
         </div>
 
         {startError ? (
           <p role="alert" className="text-sm font-semibold text-ember-400">
-            No pudimos iniciar la sesión
+            {t('programDetail.startError')}
           </p>
         ) : null}
 
-        <ul className="space-y-3" aria-label="Sesiones de la semana">
+        <ul className="space-y-3" aria-label={t('programDetail.sessionsAria')}>
           {currentWeek.sessions.map((item) => {
             const isCompleted = isProgramSessionCompleted(
               progress,
@@ -319,6 +326,10 @@ export default function ProgramDetailPage() {
               item.id,
             )
             const minutes = estimatedMinutesFor(currentWeek, item)
+            const sessionText = text.sessions[item.id] ?? {
+              title: item.title,
+              description: item.description,
+            }
 
             return (
               <li
@@ -327,20 +338,23 @@ export default function ProgramDetailPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <h4 className="text-sm font-bold text-ink-50">
-                    {item.title}
+                    {sessionText.title}
                   </h4>
                   {isCompleted ? (
                     <span
-                      aria-label="Completada"
+                      aria-label={t('programDetail.completed')}
                       className="rounded-full bg-mint-500/15 px-2 py-0.5 text-sm font-bold text-mint-500"
                     >
                       ✓
                     </span>
                   ) : null}
                 </div>
-                <p className="text-sm text-ink-300">{item.description}</p>
+                <p className="text-sm text-ink-300">{sessionText.description}</p>
                 <p className="text-xs text-ink-400">
-                  {item.exerciseIds.length} ejercicios · ≈ {minutes} min
+                  {t('programDetail.sessionMeta', {
+                    count: item.exerciseIds.length,
+                    minutes,
+                  })}
                 </p>
                 {hasLiveSession ? null : (
                   <BigButton
@@ -348,7 +362,7 @@ export default function ProgramDetailPage() {
                     fullWidth
                     onClick={() => void onStart(item)}
                   >
-                    Empezar
+                    {t('programDetail.start')}
                   </BigButton>
                 )}
               </li>

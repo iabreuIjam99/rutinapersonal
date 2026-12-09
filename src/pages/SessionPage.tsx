@@ -3,9 +3,9 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { currentEntry } from '../engine/sessionReducer'
 import { formatTarget } from '../engine/format'
 import type { ExerciseId } from '../data/routine'
-import { getExercise } from '../data/exerciseCatalog'
 import { useSession } from '../services/SessionProvider'
 import { hapticTap, requestWakeLock, releaseWakeLock } from '../services/deviceFeedback'
+import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { RestOverlay } from '../components/RestOverlay'
@@ -19,6 +19,7 @@ function exerciseSequence(plan: readonly { exerciseId: ExerciseId }[]): Exercise
 
 export function SessionPage() {
   const { session, completeSet, skipRest, discard } = useSession()
+  const { t, dict } = useI18n()
   const navigate = useNavigate()
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
   const [exitOpen, setExitOpen] = useState(false)
@@ -48,12 +49,14 @@ export function SessionPage() {
     return <Navigate to="/" replace />
   }
 
-  const exercise = getExercise(entry.exerciseId)
-  const name = exercise.name
-  const hint = exercise.hint
+  const { name, hint } = dict.exercises[entry.exerciseId]
   const sequence = exerciseSequence(session.plan)
   const position = sequence.indexOf(entry.exerciseId) + 1
   const isResting = session.status === 'resting'
+  const setLabel = t('session.setLabel', {
+    set: entry.setNumber,
+    sets: entry.setsTotal,
+  })
 
   const handleCompleteSet = async (): Promise<void> => {
     setSaveError(false)
@@ -92,7 +95,12 @@ export function SessionPage() {
           <>
             <ProgressBar value={session.cursor + 1} max={session.plan.length} />
             <h2 className="mt-4 text-sm font-semibold text-ink-400">
-              Ejercicio {position} de {sequence.length} · Serie {entry.setNumber} de {entry.setsTotal}
+              {t('session.position', {
+                position,
+                total: sequence.length,
+                set: entry.setNumber,
+                sets: entry.setsTotal,
+              })}
             </h2>
             <div className="mt-8 flex items-center justify-center">
               <div className="bg-ember-500/15 text-ember-400 rounded-full flex items-center justify-center w-24 h-24">
@@ -105,9 +113,7 @@ export function SessionPage() {
             </div>
             {!techOpen && <p className="mt-2 text-center text-ink-400">{hint}</p>}
             <div className="mt-8 flex flex-col items-center">
-              <span className="text-xs text-ink-500">
-                Serie {entry.setNumber} de {entry.setsTotal}
-              </span>
+              <span className="text-xs text-ink-500">{setLabel}</span>
               <div className="mt-2 flex gap-2">
                 {Array.from({ length: entry.setsTotal }, (_, index) => (
                   <div
@@ -120,26 +126,26 @@ export function SessionPage() {
             <div className="mt-10 w-full">
               {saveError && (
                 <p role="alert" className="mb-3 text-center text-sm font-semibold text-ember-400">
-                  No pudimos guardar la serie. Inténtalo de nuevo.
+                  {t('session.saveError')}
                 </p>
               )}
               <BigButton size="xl" onClick={handleCompleteSet}>
-                Serie completada
+                {t('session.completeSet')}
               </BigButton>
             </div>
             <div className="mt-4 w-full">
               <BigButton variant="ghost" size="lg" fullWidth onClick={() => setTechOpen(true)}>
-                Ver técnica
+                {t('session.viewTechnique')}
               </BigButton>
             </div>
             <div className="mt-4 w-full">
               <BigButton variant="ghost" size="lg" onClick={handleExit}>
-                Salir
+                {t('session.exit')}
               </BigButton>
             </div>
             {exitError && (
               <p role="alert" className="mt-3 text-center text-sm font-semibold text-ember-400">
-                No pudimos abandonar la sesión. Inténtalo de nuevo.
+                {t('session.exitError')}
               </p>
             )}
           </>
@@ -147,10 +153,10 @@ export function SessionPage() {
       </div>
       <ConfirmDialog
         open={exitOpen}
-        title="¿Abandonar la sesión?"
-        description="Se descartará el progreso de esta sesión y no contará para avanzar de fase."
-        confirmLabel="Abandonar sesión"
-        cancelLabel="Seguir entrenando"
+        title={t('session.confirm.title')}
+        description={t('session.confirm.description')}
+        confirmLabel={t('session.confirm.confirm')}
+        cancelLabel={t('session.confirm.cancel')}
         onConfirm={handleConfirmExit}
         onCancel={() => setExitOpen(false)}
       />

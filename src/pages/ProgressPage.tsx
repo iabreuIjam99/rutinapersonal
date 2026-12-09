@@ -7,7 +7,13 @@ import type { DashboardData } from '../services/sessionService'
 import { PHASES, SESSIONS_PER_PHASE } from '../data/routine'
 import { loadUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
-import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
+import {
+  calculateBmi,
+  getBmiCategory,
+  recommendImpactLevel,
+} from '../engine/bmi'
+import { useI18n } from '../i18n/LocaleProvider'
+import type { MessageKey } from '../i18n/types'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { UpdateBanner } from '../components/UpdateBanner'
@@ -18,45 +24,36 @@ import {
 } from '../services/appUpdater'
 import type { UpdateState, UpdateStatus } from '../services/appUpdater'
 
-const updateButtonLabels: Record<UpdateStatus, string> = {
-  idle: 'Buscar actualización',
-  unsupported: 'Solo disponible en Android',
-  'not-configured': 'Actualizaciones no configuradas',
-  checking: 'Comprobando…',
-  downloading: 'Descargando…',
-  'up-to-date': 'Ya tienes la última versión',
-  ready: 'Actualización lista',
-  offline: 'Sin conexión',
-  'not-found': 'Actualización no encontrada (404)',
-  'http-error': 'Error del servidor',
-  'invalid-payload': 'Manifiesto inválido',
-  'download-error': 'No pudimos descargar',
+const UPDATE_ACTION_KEYS: Record<UpdateStatus, MessageKey> = {
+  idle: 'update.action.idle',
+  unsupported: 'update.action.unsupported',
+  'not-configured': 'update.action.notConfigured',
+  checking: 'update.action.checking',
+  downloading: 'update.action.downloading',
+  'up-to-date': 'update.action.upToDate',
+  ready: 'update.action.ready',
+  offline: 'update.action.offline',
+  'not-found': 'update.action.notFound',
+  'http-error': 'update.action.httpError',
+  'invalid-payload': 'update.action.invalidPayload',
+  'download-error': 'update.action.downloadError',
 }
 
-const updateStatusMessages: Partial<Record<UpdateStatus, string>> = {
-  checking: 'Comprobando si hay una versión nueva…',
-  downloading: 'Descargando la nueva versión…',
-  'up-to-date': 'Ya tienes la última versión',
-  offline: 'Sin conexión. Inténtalo de nuevo.',
-  'not-configured': 'Configura VITE_UPDATE_URL para activar las actualizaciones.',
-  unsupported: 'Las actualizaciones OTA solo están disponibles en la app Android.',
-  ready: 'Nueva versión descargada. Aplícala cuando quieras.',
-  'not-found': 'Actualización no encontrada (404)',
-  'invalid-payload': 'Manifiesto inválido',
-  'download-error': 'No pudimos descargar la actualización. Inténtalo de nuevo.',
-}
-
-function httpErrorText(code: number | null): string {
-  return `Error del servidor (HTTP ${code ?? '?'})`
-}
-
-function updateButtonLabel(state: UpdateState): string {
-  return state.status === 'http-error'
-    ? httpErrorText(state.code)
-    : updateButtonLabels[state.status]
+const UPDATE_STATUS_KEYS: Partial<Record<UpdateStatus, MessageKey>> = {
+  checking: 'update.status.checking',
+  downloading: 'update.status.downloading',
+  'up-to-date': 'update.status.upToDate',
+  offline: 'update.status.offline',
+  'not-configured': 'update.status.notConfigured',
+  unsupported: 'update.status.unsupported',
+  ready: 'update.status.ready',
+  'not-found': 'update.status.notFound',
+  'invalid-payload': 'update.status.invalidPayload',
+  'download-error': 'update.status.downloadError',
 }
 
 export function ProgressPage() {
+  const { t, dict } = useI18n()
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
   const [profile] = useState<UserProfile | null>(() => loadUserProfile())
@@ -79,16 +76,16 @@ export function ProgressPage() {
   if (error) {
     return (
       <div className="flex flex-col items-center gap-3 text-ink-50">
-        <p className="text-sm">No pudimos leer el progreso</p>
+        <p className="text-sm">{t('progress.error')}</p>
         <BigButton variant="secondary" size="lg" onClick={load}>
-          Reintentar
+          {t('progress.retry')}
         </BigButton>
       </div>
     )
   }
 
   if (data === null) {
-    return <div className="text-ink-400">Cargando progreso</div>
+    return <div className="text-ink-400">{t('progress.loading')}</div>
   }
 
   const updateBusy =
@@ -96,8 +93,15 @@ export function ProgressPage() {
   const updateApplied = updateState.status === 'ready'
   const updateMessage =
     updateState.status === 'http-error'
-      ? httpErrorText(updateState.code)
-      : updateStatusMessages[updateState.status]
+      ? t('update.httpError', { code: updateState.code ?? '?' })
+      : UPDATE_STATUS_KEYS[updateState.status] !== undefined
+        ? t(UPDATE_STATUS_KEYS[updateState.status]!)
+        : undefined
+
+  const updateButtonLabel = (state: UpdateState): string =>
+    state.status === 'http-error'
+      ? t('update.httpError', { code: state.code ?? '?' })
+      : t(UPDATE_ACTION_KEYS[state.status])
 
   const profileSummary = profile
     ? (() => {
@@ -106,7 +110,11 @@ export function ProgressPage() {
         const impact = recommendImpactLevel(bmi, profile.age)
         return {
           name: `${profile.firstName} ${profile.lastName}`.trim(),
-          badge: `IMC ${bmi.toFixed(1)} · ${BMI_CATEGORY_LABELS[category]} · ${IMPACT_LABELS[impact]} recomendado`,
+          badge: t('home.profileBadge', {
+            bmi: bmi.toFixed(1),
+            category: dict.bmi[category],
+            impact: dict.impact[impact],
+          }),
         }
       })()
     : null
@@ -114,24 +122,31 @@ export function ProgressPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-ink-50 text-lg font-bold">Progreso</h2>
-        <p className="text-ink-400 text-sm">Sesiones totales: {data.completedSessions}</p>
+        <h2 className="text-ink-50 text-lg font-bold">{t('progress.title')}</h2>
         <p className="text-ink-400 text-sm">
-          Racha: {data.streak} día{data.streak === 1 ? '' : 's'}
+          {t('progress.totalSessions', { count: data.completedSessions })}
+        </p>
+        <p className="text-ink-400 text-sm">
+          {t(
+            data.streak === 1 ? 'progress.streak.one' : 'progress.streak.other',
+            { count: data.streak },
+          )}
         </p>
       </div>
 
-      <section aria-label="Mi perfil" className="rounded-xl border border-ink-700 bg-ink-800/50 p-4 flex flex-col gap-2">
+      <section aria-label={t('progress.profile.aria')} className="rounded-xl border border-ink-700 bg-ink-800/50 p-4 flex flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-ink-50 text-sm font-bold">Mi perfil</p>
+            <p className="text-ink-50 text-sm font-bold">
+              {t('progress.profile.title')}
+            </p>
             {profileSummary ? (
               <>
                 <p className="text-ink-200 text-sm">{profileSummary.name}</p>
                 <p className="text-ink-400 text-xs">{profileSummary.badge}</p>
               </>
             ) : (
-              <p className="text-ink-400 text-xs">Sin perfil guardado. Puedes añadirlo para recibir una recomendación de impacto.</p>
+              <p className="text-ink-400 text-xs">{t('progress.profile.empty')}</p>
             )}
           </div>
           <Link
@@ -139,7 +154,7 @@ export function ProgressPage() {
             state={{ from: '/progress' }}
             className="min-h-[48px] inline-flex items-center text-sm font-semibold text-ember-400 underline underline-offset-4"
           >
-            Editar perfil
+            {t('progress.editProfile')}
           </Link>
         </div>
       </section>
@@ -157,38 +172,57 @@ export function ProgressPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-ink-50 text-sm font-bold">{phase.label}</p>
-                <p className="text-ink-400 text-xs">{phase.tagline}</p>
+                <p className="text-ink-50 text-sm font-bold">
+                  {dict.phases[phase.id].label}
+                </p>
+                <p className="text-ink-400 text-xs">
+                  {dict.phases[phase.id].tagline}
+                </p>
               </div>
               <div data-testid={`phase-state-${phase.id}`} className="flex items-center gap-2">
                 {isCompleted ? (
                   <>
                     <CheckCircle2 className="h-5 w-5 text-mint-500" aria-hidden="true" />
-                    <span className="text-mint-500 text-xs font-bold">Completada</span>
+                    <span className="text-mint-500 text-xs font-bold">
+                      {t('progress.phase.completed')}
+                    </span>
                   </>
                 ) : isActual ? (
-                  <span className="text-ember-500 text-xs font-bold">En curso</span>
+                  <span className="text-ember-500 text-xs font-bold">
+                    {t('progress.phase.active')}
+                  </span>
                 ) : (
                   <>
                     <Lock className="h-5 w-5 text-ink-400" aria-hidden="true" />
-                    <span className="text-ink-400 text-xs font-bold">Bloqueada</span>
+                    <span className="text-ink-400 text-xs font-bold">
+                      {t('progress.phase.locked')}
+                    </span>
                   </>
                 )}
               </div>
             </div>
-            <ProgressBar value={completed} max={SESSIONS_PER_PHASE} label={phase.label} />
+            <ProgressBar
+              value={completed}
+              max={SESSIONS_PER_PHASE}
+              label={dict.phases[phase.id].label}
+            />
             <p className="text-ink-400 text-xs">
-              {completed} de {SESSIONS_PER_PHASE} sesiones
+              {t('progress.phase.sessions', {
+                completed,
+                total: SESSIONS_PER_PHASE,
+              })}
             </p>
           </div>
         )
       })}
 
       <section
-        aria-label="Actualizaciones"
+        aria-label={t('progress.updates.aria')}
         className="border-t border-ink-700 pt-4 flex flex-col gap-3"
       >
-        <p className="text-ink-400 text-xs">Versión {updateState.currentVersion}</p>
+        <p className="text-ink-400 text-xs">
+          {t('progress.version', { version: updateState.currentVersion })}
+        </p>
         <UpdateBanner />
         <BigButton
           variant="secondary"

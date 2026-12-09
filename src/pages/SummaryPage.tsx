@@ -4,11 +4,12 @@ import { CheckCircle2 } from 'lucide-react'
 
 import { useSession } from '../services/SessionProvider'
 import { formatSessionDuration } from '../engine/format'
-import { PHASES } from '../data/routine'
+import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 
 export function SummaryPage() {
   const { session, finalizeStatus, finalize, reset } = useSession()
+  const { t, dict } = useI18n()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function SummaryPage() {
   }
 
   const durationSeconds = Math.round(((session.finishedAt ?? Date.now()) - session.startedAt) / 1000)
-  const phase = PHASES.find((p) => p.id === session.phaseId)!
+  const phaseLabel = dict.phases[session.phaseId].label
   const saveFailed = finalizeStatus === 'error'
 
   return (
@@ -31,29 +32,31 @@ export function SummaryPage() {
       <div className="rounded-full bg-mint-500/10 p-3">
         <CheckCircle2 className="h-12 w-12 text-mint-500" aria-hidden="true" />
       </div>
-      <h2 className="text-ink-50 text-xl font-bold">Sesión completada</h2>
+      <h2 className="text-ink-50 text-xl font-bold">{t('summary.title')}</h2>
       <div className="grid w-full max-w-xs grid-cols-3 gap-3 border border-ink-700 rounded-2xl bg-ink-800/50 p-3">
         <div className="flex flex-col items-center gap-1">
-          <span className="text-ink-400 text-xs">Duración</span>
+          <span className="text-ink-400 text-xs">{t('summary.duration')}</span>
           <span className="text-ink-50 text-lg font-bold">{formatSessionDuration(durationSeconds)}</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-ink-400 text-xs">Series</span>
-          <span className="text-ink-50 text-lg font-bold">{session.completed.length} series</span>
+          <span className="text-ink-400 text-xs">{t('summary.sets')}</span>
+          <span className="text-ink-50 text-lg font-bold">
+            {t('summary.setsValue', { count: session.completed.length })}
+          </span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-ink-400 text-xs">Fase</span>
-          <span className="text-ink-50 text-lg font-bold">{phase.label}</span>
+          <span className="text-ink-400 text-xs">{t('summary.phase')}</span>
+          <span className="text-ink-50 text-lg font-bold">{phaseLabel}</span>
         </div>
       </div>
 
       {saveFailed && (
         <div className="w-full max-w-xs space-y-3 text-center">
           <p role="alert" className="text-ember-400 text-sm font-semibold">
-            No pudimos guardar la sesión
+            {t('summary.saveError')}
           </p>
           <BigButton variant="secondary" size="lg" fullWidth onClick={() => void finalize()}>
-            Reintentar guardado
+            {t('summary.retry')}
           </BigButton>
         </div>
       )}
@@ -67,7 +70,7 @@ export function SummaryPage() {
           navigate('/')
         }}
       >
-        Volver al inicio
+        {t('summary.home')}
       </BigButton>
     </div>
   )

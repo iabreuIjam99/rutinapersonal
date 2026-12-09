@@ -3,7 +3,10 @@ import type { FormEvent } from 'react'
 import { BigButton } from './ui/BigButton'
 import type { HeightInput, UserProfile, WeightInput, WeightUnit } from '../data/userProfile'
 import { isValidUserProfile } from '../data/userProfile'
-import { BMI_CATEGORY_LABELS, IMPACT_LABELS, calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
+import { calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
+import { useI18n } from '../i18n/LocaleProvider'
+
+type Translate = ReturnType<typeof useI18n>['t']
 
 export interface ProfileFormProps {
   initialProfile?: UserProfile | null
@@ -96,22 +99,22 @@ function buildProfile(state: FormState): UserProfile | null {
   return isValidUserProfile(profile) ? profile : null
 }
 
-function validate(state: FormState): FieldErrors {
+function validate(state: FormState, t: Translate): FieldErrors {
   const errors: FieldErrors = {}
-  if (state.firstName.trim() === '') errors.firstName = 'Escribe tu nombre.'
-  if (state.lastName.trim() === '') errors.lastName = 'Escribe tu apellido.'
+  if (state.firstName.trim() === '') errors.firstName = t('profileForm.error.firstName')
+  if (state.lastName.trim() === '') errors.lastName = t('profileForm.error.lastName')
   const age = toNumber(state.age)
-  if (!Number.isInteger(age) || age <= 0) errors.age = 'Edad en años (número entero).'
+  if (!Number.isInteger(age) || age <= 0) errors.age = t('profileForm.error.age')
   const weight = toNumber(state.weightValue)
-  if (!Number.isFinite(weight) || weight <= 0) errors.weight = 'Peso mayor que 0.'
+  if (!Number.isFinite(weight) || weight <= 0) errors.weight = t('profileForm.error.weight')
   if (state.heightUnit === 'cm') {
     const cm = toNumber(state.heightCm)
-    if (!Number.isFinite(cm) || cm <= 0) errors.height = 'Estatura en cm mayor que 0.'
+    if (!Number.isFinite(cm) || cm <= 0) errors.height = t('profileForm.error.heightCm')
   } else {
     const feet = toNumber(state.heightFeet)
     const inches = toNumber(state.heightInches)
     if (!Number.isFinite(feet) || !Number.isFinite(inches) || feet < 0 || inches < 0 || inches >= 12 || feet + inches <= 0) {
-      errors.height = 'Pies y pulgadas válidos (pulgadas menores que 12).'
+      errors.height = t('profileForm.error.heightFt')
     }
   }
   return errors
@@ -156,9 +159,10 @@ export function ProfileForm({
   onCancel,
   compact = false,
 }: ProfileFormProps) {
+  const { t, dict } = useI18n()
   const [state, setState] = useState<FormState>(() => initialState(initialProfile))
   const [touched, setTouched] = useState(false)
-  const errors: FieldErrors = touched ? validate(state) : {}
+  const errors: FieldErrors = touched ? validate(state, t) : {}
 
   const preview = useMemo(() => {
     const profile = buildProfile(state)
@@ -216,7 +220,7 @@ export function ProfileForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTouched(true)
-    if (Object.keys(validate(state)).length > 0) return
+    if (Object.keys(validate(state, t)).length > 0) return
     const profile = buildProfile(state)
     if (!profile) return
     onSubmit(profile)
@@ -228,7 +232,7 @@ export function ProfileForm({
     <form onSubmit={handleSubmit} className={`flex flex-col ${gap}`} noValidate>
       <div className={compact ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-4 sm:grid-cols-2'}>
         <div className="space-y-1">
-          <label htmlFor="profile-first-name" className={labelClass}>Nombre</label>
+          <label htmlFor="profile-first-name" className={labelClass}>{t('profileForm.firstName')}</label>
           <input
             id="profile-first-name"
             name="firstName"
@@ -242,7 +246,7 @@ export function ProfileForm({
           {errors.firstName ? <p id="profile-first-name-error" role="alert" className="text-xs text-ember-400">{errors.firstName}</p> : null}
         </div>
         <div className="space-y-1">
-          <label htmlFor="profile-last-name" className={labelClass}>Apellido</label>
+          <label htmlFor="profile-last-name" className={labelClass}>{t('profileForm.lastName')}</label>
           <input
             id="profile-last-name"
             name="lastName"
@@ -258,7 +262,7 @@ export function ProfileForm({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="profile-age" className={labelClass}>Edad</label>
+        <label htmlFor="profile-age" className={labelClass}>{t('profileForm.age')}</label>
         <input
           id="profile-age"
           name="age"
@@ -277,8 +281,8 @@ export function ProfileForm({
 
       <div className="space-y-2">
         <div className="flex items-end justify-between gap-3">
-          <label htmlFor="profile-weight" className={labelClass}>Peso</label>
-          <div className="flex gap-2" role="group" aria-label="Unidad de peso">
+          <label htmlFor="profile-weight" className={labelClass}>{t('profileForm.weight')}</label>
+          <div className="flex gap-2" role="group" aria-label={t('profileForm.weightUnitAria')}>
             <ToggleButton pressed={state.weightUnit === 'lb'} label="lb" onClick={() => changeWeightUnit('lb')} />
             <ToggleButton pressed={state.weightUnit === 'kg'} label="kg" onClick={() => changeWeightUnit('kg')} />
           </div>
@@ -301,15 +305,15 @@ export function ProfileForm({
 
       <div className="space-y-2">
         <div className="flex items-end justify-between gap-3">
-          <span className={labelClass}>Estatura</span>
-          <div className="flex gap-2" role="group" aria-label="Unidad de estatura">
+          <span className={labelClass}>{t('profileForm.height')}</span>
+          <div className="flex gap-2" role="group" aria-label={t('profileForm.heightUnitAria')}>
             <ToggleButton pressed={state.heightUnit === 'cm'} label="cm" onClick={() => changeHeightUnit('cm')} />
-            <ToggleButton pressed={state.heightUnit === 'ft'} label="pies+pulgadas" onClick={() => changeHeightUnit('ft')} />
+            <ToggleButton pressed={state.heightUnit === 'ft'} label={t('profileForm.heightUnit.imperial')} onClick={() => changeHeightUnit('ft')} />
           </div>
         </div>
         {state.heightUnit === 'cm' ? (
           <div className="space-y-1">
-            <label htmlFor="profile-height-cm" className="sr-only">Estatura en centímetros</label>
+            <label htmlFor="profile-height-cm" className="sr-only">{t('profileForm.heightCmSr')}</label>
             <input
               id="profile-height-cm"
               name="heightCm"
@@ -327,7 +331,7 @@ export function ProfileForm({
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor="profile-height-feet" className="text-xs text-ink-400">Pies</label>
+              <label htmlFor="profile-height-feet" className="text-xs text-ink-400">{t('profileForm.feet')}</label>
               <input
                 id="profile-height-feet"
                 name="heightFeet"
@@ -343,7 +347,7 @@ export function ProfileForm({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="profile-height-inches" className="text-xs text-ink-400">Pulgadas</label>
+              <label htmlFor="profile-height-inches" className="text-xs text-ink-400">{t('profileForm.inches')}</label>
               <input
                 id="profile-height-inches"
                 name="heightInches"
@@ -365,7 +369,11 @@ export function ProfileForm({
 
       {preview ? (
         <p className="rounded-2xl border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-300">
-          IMC {preview.bmi.toFixed(1)} · {BMI_CATEGORY_LABELS[preview.category]} · {IMPACT_LABELS[preview.impact]} recomendado
+          {t('profileForm.preview', {
+            bmi: preview.bmi.toFixed(1),
+            category: dict.bmi[preview.category],
+            impact: dict.impact[preview.impact],
+          })}
         </p>
       ) : null}
 
@@ -375,7 +383,7 @@ export function ProfileForm({
         </BigButton>
         {onCancel ? (
           <BigButton type="button" variant="secondary" size={compact ? 'lg' : 'xl'} fullWidth onClick={onCancel}>
-            Ahora no
+            {t('profileForm.cancel')}
           </BigButton>
         ) : null}
       </div>

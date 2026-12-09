@@ -8,6 +8,8 @@ import { EQUIPMENT_LABELS } from '../data/equipment'
 import { enrollInProgram } from '../data/programProgress'
 import { saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
+import { LocaleProvider } from '../i18n/LocaleProvider'
+import { LOCALE_STORAGE_KEY } from '../i18n/types'
 
 const PROFILE_WITH_OVERWEIGHT: UserProfile = {
   firstName: 'Ana',
@@ -22,6 +24,17 @@ function renderPage() {
     <MemoryRouter initialEntries={['/programs']}>
       <ProgramsPage />
     </MemoryRouter>,
+  )
+}
+
+function renderPageEnglish() {
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en')
+  return render(
+    <LocaleProvider>
+      <MemoryRouter initialEntries={['/programs']}>
+        <ProgramsPage />
+      </MemoryRouter>
+    </LocaleProvider>,
   )
 }
 
@@ -120,6 +133,39 @@ describe('ProgramsPage', () => {
     for (const program of PROGRAMS) {
       expect(programLink(program.title)).toHaveClass('min-h-[48px]')
     }
+  })
+
+  it('en inglés muestra cabecera, títulos, niveles, métricas y equipo traducidos', () => {
+    renderPageEnglish()
+
+    expect(
+      screen.getByRole('heading', { name: 'Training programs' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Choose your challenge and get stronger'),
+    ).toBeInTheDocument()
+
+    const bodyweight = programLink('Full Body at Home')
+    expect(within(bodyweight).getByText('Beginner')).toBeInTheDocument()
+    expect(
+      within(bodyweight).getByText('4 wk · 25 min · 3x/wk.'),
+    ).toBeInTheDocument()
+    expect(
+      within(bodyweight).getByText('Dumbbells · Kettlebell · Bodyweight'),
+    ).toBeInTheDocument()
+  })
+
+  it('en inglés traduce las insignias Recommended y In progress', () => {
+    saveUserProfile(PROFILE_WITH_OVERWEIGHT)
+    enrollInProgram('cuerpo-completo-casa')
+
+    renderPageEnglish()
+
+    expect(screen.getAllByText('Recommended')).toHaveLength(2)
+    expect(screen.getByText('In progress')).toBeInTheDocument()
+    expect(
+      within(programLink('Full Body at Home')).getByText('In progress'),
+    ).toBeInTheDocument()
   })
 })
 

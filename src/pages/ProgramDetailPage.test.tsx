@@ -17,6 +17,8 @@ import { getPhase } from '../engine/phase'
 import { SessionContext } from '../services/SessionProvider'
 import type { SessionContextValue } from '../services/SessionProvider'
 import type { ActiveSession } from '../engine/sessionReducer'
+import { LocaleProvider } from '../i18n/LocaleProvider'
+import { LOCALE_STORAGE_KEY } from '../i18n/types'
 
 const mockStart = vi.fn()
 
@@ -45,6 +47,29 @@ function renderPage(
         </Routes>
       </SessionContext.Provider>
     </MemoryRouter>,
+  )
+}
+
+function renderPageEnglish(initialPath = '/programs/cuerpo-completo-casa') {
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en')
+  return render(
+    <LocaleProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <SessionContext.Provider value={providerValue}>
+          <Routes>
+            <Route path="/programs/:programId" element={<ProgramDetailPage />} />
+            <Route
+              path="/programs"
+              element={<div data-testid="programs-probe">PROGRAMAS</div>}
+            />
+            <Route
+              path="/session"
+              element={<div data-testid="session-probe">SESIÓN</div>}
+            />
+          </Routes>
+        </SessionContext.Provider>
+      </MemoryRouter>
+    </LocaleProvider>,
   )
 }
 
@@ -285,5 +310,69 @@ describe('ProgramDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByTestId('programs-probe')).toBeInTheDocument(),
     )
+  })
+
+  it('en inglés renderiza cabecera, filas de Acerca de, pestañas e inscripción', () => {
+    renderPageEnglish()
+
+    expect(
+      screen.getByRole('heading', { name: 'Full Body at Home' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Base strength without complicated equipment.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Low impact')).toBeInTheDocument()
+    expect(screen.getAllByText('Beginner').length).toBeGreaterThanOrEqual(1)
+
+    expect(screen.getByText('Level')).toBeInTheDocument()
+    expect(screen.getByText('Goal')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Build a foundation of strength/),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Duration')).toBeInTheDocument()
+    expect(screen.getByText('4 weeks')).toBeInTheDocument()
+    expect(screen.getByText('Frequency')).toBeInTheDocument()
+    expect(screen.getByText('3 sessions/week')).toBeInTheDocument()
+    expect(screen.getByText('Time per session')).toBeInTheDocument()
+    expect(screen.getByText('≈ 25 min')).toBeInTheDocument()
+    expect(screen.getByText('Equipment')).toBeInTheDocument()
+    expect(
+      screen.getByText('Dumbbells · Kettlebell · Bodyweight'),
+    ).toBeInTheDocument()
+
+    expect(screen.getByRole('tab', { name: 'About' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Sessions' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /back to programs/i }),
+    ).toHaveAttribute('href', '/programs')
+    expect(
+      screen.getByRole('button', { name: 'Enroll in this program' }),
+    ).toBeInTheDocument()
+  })
+
+  it('en inglés muestra semanas y sesiones con el botón Start', () => {
+    renderPageEnglish()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Sessions' }))
+    expect(screen.getByRole('button', { name: 'Wk 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wk 4' }))
+
+    expect(screen.getByRole('button', { name: 'Wk 4' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Strong finish' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Consolidate the work and celebrate the cycle.'),
+    ).toBeInTheDocument()
+
+    const card = sessionCard('Gentle full body')
+    expect(within(card).getByRole('button', { name: 'Start' })).toBeInTheDocument()
   })
 })

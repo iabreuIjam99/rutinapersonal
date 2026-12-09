@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n/LocaleProvider'
+
 const RING_RADIUS = 20
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
@@ -8,6 +10,7 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 export function CountdownRing({ remainingSeconds, totalSeconds }: { remainingSeconds: number; totalSeconds: number }) {
+  const { t } = useI18n()
   const remaining = Math.max(0, remainingSeconds)
   const total = Math.max(0, totalSeconds)
   const time = formatCountdown(remaining)
@@ -18,7 +21,7 @@ export function CountdownRing({ remainingSeconds, totalSeconds }: { remainingSec
     <div className="flex flex-col items-center">
       <svg
         role="timer"
-        aria-label={`${remaining} segundos restantes`}
+        aria-label={t('rest.secondsRemaining', { count: remaining })}
         className="w-32 h-32 text-ember-500"
         viewBox={`0 0 ${RING_RADIUS * 2} ${RING_RADIUS * 2}`}
       >

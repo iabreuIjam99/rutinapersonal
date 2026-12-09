@@ -7,6 +7,8 @@ import type { ActiveSession } from '../engine/sessionReducer'
 import { SessionPage } from './SessionPage'
 import { formatTarget } from '../engine/format'
 import { hapticTap } from '../services/deviceFeedback'
+import { LocaleProvider } from '../i18n/LocaleProvider'
+import { LOCALE_STORAGE_KEY } from '../i18n/types'
 
 vi.mock('../services/deviceFeedback', () => ({
   hapticTap: vi.fn(),
@@ -73,6 +75,23 @@ function renderSession(contextValue: SessionContextValue) {
         </Routes>
       </MemoryRouter>
     </SessionContext.Provider>
+  )
+}
+
+function renderSessionEnglish(contextValue: SessionContextValue) {
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en')
+  return render(
+    <LocaleProvider>
+      <SessionContext.Provider value={contextValue}>
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/" element={<div data-testid="route-home">INICIO</div>} />
+            <Route path="/summary" element={<div data-testid="route-summary">RESUMEN</div>} />
+            <Route path="/session" element={<SessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      </SessionContext.Provider>
+    </LocaleProvider>
   )
 }
 
@@ -200,5 +219,39 @@ describe('SessionPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('No pudimos guardar la serie')
     )
+  })
+
+  test('en inglés renderiza ejercicio, objetivo y acciones traducidos', () => {
+    renderSessionEnglish(makeContext({ session: buildSession() }))
+
+    expect(
+      screen.getByText('Warm-up (shoulders, hips, knees)'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Exercise 1 of 2 · Set 1 of 1')).toBeInTheDocument()
+    expect(
+      screen.getByText('Shoulder, hip and knee mobility before loading'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Set completed' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'View technique' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Exit' })).toBeInTheDocument()
+  })
+
+  test('en inglés muestra el diálogo de salida traducido', () => {
+    renderSessionEnglish(makeContext({ session: buildSession() }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exit' }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Discard the session?')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Discard session' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Keep training' }),
+    ).toBeInTheDocument()
   })
 })

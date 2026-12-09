@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ProfileForm } from '../components/ProfileForm'
 import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
+import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 
 function resolveFrom(state: unknown): string {
@@ -14,6 +15,7 @@ function resolveFrom(state: unknown): string {
 }
 
 export function ProfilePage() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const [profile] = useState<UserProfile | null>(() => loadUserProfile())
@@ -27,16 +29,18 @@ export function ProfilePage() {
   return (
     <div className="pt-6 pb-4 px-4 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink-50">Tu perfil</h1>
+        <h1 className="text-xl font-semibold text-ink-50">{t('profilePage.title')}</h1>
         <BigButton variant="ghost" size="lg" onClick={() => navigate(from)}>
-          Volver
+          {t('profilePage.back')}
         </BigButton>
       </div>
-      <p className="text-sm text-ink-400">
-        Tus datos se guardan solo en este dispositivo y se usan para recomendar el impacto de tus entrenamientos.
-      </p>
+      <p className="text-sm text-ink-400">{t('profilePage.intro')}</p>
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-        <ProfileForm initialProfile={profile} submitLabel="Guardar perfil" onSubmit={handleSubmit} />
+        <ProfileForm
+          initialProfile={profile}
+          submitLabel={t('profilePage.save')}
+          onSubmit={handleSubmit}
+        />
       </section>
     </div>
   )
