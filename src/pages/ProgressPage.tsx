@@ -5,11 +5,19 @@ import { CheckCircle2, Lock } from 'lucide-react'
 import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { PHASES, SESSIONS_PER_PHASE } from '../data/routine'
-import { loadUserProfile } from '../data/userProfile'
+import { loadUserProfile, saveUserProfile } from '../data/userProfile'
 import type { UserProfile } from '../data/userProfile'
+import {
+  loadWeightHistory,
+  recordWeight,
+  seedWeightHistoryFromProfile,
+} from '../data/weightHistory'
+import type { WeightEntry } from '../data/weightHistory'
+import { localDateKey } from '../engine/format'
 import {
   calculateBmi,
   getBmiCategory,
+  KG_PER_LB,
   recommendImpactLevel,
 } from '../engine/bmi'
 import { useI18n } from '../i18n/LocaleProvider'
@@ -18,6 +26,8 @@ import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { LanguageSelector } from '../components/LanguageSelector'
+import { WeightHistorySection } from '../components/weight/WeightHistorySection'
+import { BackupSection } from '../components/BackupSection'
 import {
   checkForUpdate,
   getSnapshot,
@@ -57,7 +67,10 @@ export function ProgressPage() {
   const { t, dict } = useI18n()
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
-  const [profile] = useState<UserProfile | null>(() => loadUserProfile())
+  const [profile, setProfile] = useState<UserProfile | null>(() => loadUserProfile())
+  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(() =>
+    loadWeightHistory(),
+  )
   const updateState = useSyncExternalStore(subscribe, getSnapshot)
 
   const load = async (): Promise<void> => {
@@ -73,6 +86,31 @@ export function ProgressPage() {
   useEffect(() => {
     void load()
   }, [])
+
+  useEffect(() => {
+    if (profile === null) return
+    setWeightEntries(
+      seedWeightHistoryFromProfile(profile, localDateKey(Date.now())),
+    )
+  }, [profile])
+
+  const handleRecordWeight = (weightKg: number, bmi: number | null): void => {
+    setWeightEntries(recordWeight(localDateKey(Date.now()), weightKg, bmi))
+    if (profile === null) return
+
+    const displayValue =
+      profile.weight.unit === 'kg' ? weightKg : weightKg / KG_PER_LB
+    const updated: UserProfile = {
+      ...profile,
+      weight: {
+        unit: profile.weight.unit,
+        value: Math.round(displayValue * 10) / 10,
+      },
+    }
+    if (saveUserProfile(updated)) {
+      setProfile(updated)
+    }
+  }
 
   if (error) {
     return (
@@ -159,6 +197,11 @@ export function ProgressPage() {
           </Link>
         </div>
       </section>
+      <WeightHistorySection
+        entries={weightEntries}
+        profile={profile}
+        onRecord={handleRecordWeight}
+      />
       {PHASES.map((phase) => {
         const completed = data.completedByPhase[phase.id]
         const isActual = data.progress.phase.id === phase.id
@@ -216,6 +259,8 @@ export function ProgressPage() {
           </div>
         )
       })}
+
+      <BackupSection />
 
       <section
         aria-label={t('progress.updates.aria')}

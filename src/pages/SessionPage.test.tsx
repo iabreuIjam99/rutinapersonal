@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionContext } from '../services/SessionProvider'
@@ -7,6 +7,7 @@ import type { ActiveSession } from '../engine/sessionReducer'
 import { SessionPage } from './SessionPage'
 import { formatTarget } from '../engine/format'
 import { hapticTap, keepScreenAwake } from '../services/deviceFeedback'
+import { loadWakeLockEnabled } from '../services/wakeLockPreference'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { LOCALE_STORAGE_KEY } from '../i18n/types'
 
@@ -97,6 +98,10 @@ function renderSessionEnglish(contextValue: SessionContextValue) {
 }
 
 describe('SessionPage', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
   test('sin sesión redirige a "/"', () => {
     renderSession(makeContext())
     expect(screen.getByTestId('route-home')).toBeInTheDocument()
@@ -120,6 +125,21 @@ describe('SessionPage', () => {
   test('mantiene la pantalla encendida mientras dura la sesión', () => {
     renderSession(makeContext({ session: buildSession() }))
     expect(vi.mocked(keepScreenAwake)).toHaveBeenCalled()
+  })
+
+  test('el toggle de pantalla encendida persiste la preferencia', () => {
+    renderSession(makeContext({ session: buildSession() }))
+
+    const toggle = screen.getByRole('button', {
+      name: 'Mantener la pantalla encendida',
+    })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(toggle)
+
+    expect(loadWakeLockEnabled()).toBe(false)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Pantalla normal')).toBeInTheDocument()
   })
 
   test('renderiza ejercicios del catálogo v2 y el total dinámico del plan', () => {

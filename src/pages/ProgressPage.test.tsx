@@ -5,6 +5,9 @@ import { ProgressPage } from './ProgressPage'
 import { loadDashboard } from '../services/sessionService'
 import type { DashboardData } from '../services/sessionService'
 import { PHASES } from '../data/routine'
+import { USER_PROFILE_STORAGE_KEY, loadUserProfile } from '../data/userProfile'
+import { loadWeightHistory } from '../data/weightHistory'
+import { localDateKey } from '../engine/format'
 
 const updaterMock = vi.hoisted(() => ({
   state: {
@@ -59,6 +62,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   updaterMock.state = {
     status: 'idle',
     currentVersion: '0.1.0',
@@ -303,5 +307,38 @@ describe('ProgressPage', () => {
     expect(screen.getByText('Ana Lopez')).toBeInTheDocument()
     expect(screen.getByText(/IMC 24\.2 · Normal · Intenso recomendado/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Editar perfil' })).toHaveAttribute('href', '/profile')
+  })
+
+  test('registra el peso del día y actualiza el perfil', async () => {
+    localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify({
+      firstName: 'Ana',
+      lastName: 'Lopez',
+      age: 30,
+      weight: { value: 70, unit: 'kg' },
+      height: { unit: 'cm', cm: 170 },
+    }))
+    mockedLoadDashboard.mockResolvedValue(dashboard)
+    renderPage()
+
+    await waitFor(() => screen.getByText('Sesiones totales: 8'))
+
+    expect(
+      screen.getByRole('heading', { name: 'Evolución de peso e IMC' }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar peso de hoy' }))
+    fireEvent.change(screen.getByLabelText('Peso de hoy (kg)'), {
+      target: { value: '80' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar peso' }))
+
+    expect(screen.getByText('Peso registrado.')).toBeInTheDocument()
+    expect(loadUserProfile()?.weight).toEqual({ value: 80, unit: 'kg' })
+
+    expect(localStorage.getItem('morningforge.v2.weightHistory')).not.toBeNull()
+    const today = loadWeightHistory().find(
+      (entry) => entry.date === localDateKey(Date.now()),
+    )
+    expect(today?.weightKg).toBe(80)
+    expect(today?.bmi).toBeCloseTo(27.7, 1)
   })
 })

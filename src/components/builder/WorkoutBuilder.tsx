@@ -25,9 +25,12 @@ import {
   saveEquipmentSelection,
 } from '../../services/equipmentPreferences'
 import { loadRestSeconds } from '../../services/restPreferences'
+import { addSavedWorkout } from '../../data/savedWorkouts'
 import { ExerciseAnimator } from '../ExerciseAnimator'
 import { TechniqueSheet } from '../TechniqueSheet'
 import { BigButton } from '../ui/BigButton'
+import { SaveWorkoutDialog } from './SaveWorkoutDialog'
+import type { SaveWorkoutError } from './SaveWorkoutDialog'
 import { EquipmentPicker } from './EquipmentPicker'
 import { MuscleSelector } from './MuscleSelector'
 
@@ -35,6 +38,7 @@ export interface WorkoutBuilderProps {
   catalog: readonly ExerciseDefinition[]
   phase: Phase
   onStart: (exerciseIds: readonly ExerciseId[]) => Promise<void>
+  onSavedWorkout?: () => void
   disabled?: boolean
   recommendedImpact?: ImpactLevel
 }
@@ -76,6 +80,7 @@ export function WorkoutBuilder({
   catalog,
   phase,
   onStart,
+  onSavedWorkout,
   disabled = false,
   recommendedImpact = 'high',
 }: WorkoutBuilderProps) {
@@ -97,6 +102,9 @@ export function WorkoutBuilder({
   } | null>(null)
   const [sheetExerciseId, setSheetExerciseId] = useState<ExerciseId | null>(null)
   const [starting, setStarting] = useState(false)
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [saveError, setSaveError] = useState<SaveWorkoutError | null>(null)
+  const [saveNotice, setSaveNotice] = useState(false)
   const lastRecommendedImpact = useRef(recommendedImpact)
 
   const insufficientMessage = (
@@ -250,6 +258,18 @@ export function WorkoutBuilder({
     } finally {
       setStarting(false)
     }
+  }
+
+  const handleSaveWorkout = (name: string): void => {
+    const result = addSavedWorkout(name, plan)
+    if (!result.ok) {
+      setSaveError(result.reason)
+      return
+    }
+    setSaveError(null)
+    setSaveOpen(false)
+    setSaveNotice(true)
+    onSavedWorkout?.()
   }
 
   const startDisabled = disabled || starting || plan.length === 0
@@ -579,6 +599,26 @@ export function WorkoutBuilder({
               })}
             </p>
           </div>
+
+          <div className="space-y-2">
+            <BigButton
+              variant="secondary"
+              size="lg"
+              fullWidth
+              onClick={() => {
+                setSaveError(null)
+                setSaveNotice(false)
+                setSaveOpen(true)
+              }}
+            >
+              {t('builder.save.open')}
+            </BigButton>
+            {saveNotice ? (
+              <p role="status" className="text-sm font-semibold text-mint-500">
+                {t('builder.save.saved')}
+              </p>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -623,6 +663,13 @@ export function WorkoutBuilder({
           onClose={() => setSheetExerciseId(null)}
         />
       ) : null}
+
+      <SaveWorkoutDialog
+        open={saveOpen}
+        error={saveError}
+        onSave={handleSaveWorkout}
+        onClose={() => setSaveOpen(false)}
+      />
     </section>
   )
 }

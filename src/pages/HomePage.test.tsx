@@ -11,6 +11,10 @@ import {
   programSessionKey,
 } from '../data/programProgress'
 import { getProgram } from '../data/programs'
+import {
+  SAVED_WORKOUTS_STORAGE_KEY,
+  loadSavedWorkouts,
+} from '../data/savedWorkouts'
 import { en } from '../i18n/en'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { LOCALE_STORAGE_KEY } from '../i18n/types'
@@ -506,5 +510,63 @@ describe('HomePage', () => {
       ).toBeInTheDocument()
     })
     expect(screen.queryByTestId('session-probe')).not.toBeInTheDocument()
+  })
+
+  test('muestra las rutinas guardadas y las inicia con un toque', async () => {
+    localStorage.setItem(
+      SAVED_WORKOUTS_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'w1',
+          name: 'Mi rutina',
+          exerciseIds: ['plancha-core'],
+          createdAt: new Date().toISOString(),
+        },
+      ]),
+    )
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Mi rutina')).toBeInTheDocument())
+    expect(
+      screen.getByRole('region', { name: 'Mis rutinas guardadas' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar rutina' }))
+
+    await waitFor(() =>
+      expect(mockStart).toHaveBeenCalledWith({
+        exerciseIds: ['plancha-core'],
+        workoutKind: 'builder',
+      }),
+    )
+    expect(screen.getByTestId('session-probe')).toBeInTheDocument()
+  })
+
+  test('elimina una rutina guardada tras confirmar', async () => {
+    localStorage.setItem(
+      SAVED_WORKOUTS_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'w1',
+          name: 'Mi rutina',
+          exerciseIds: ['plancha-core'],
+          createdAt: new Date().toISOString(),
+        },
+      ]),
+    )
+    vi.mocked(loadDashboard).mockResolvedValue(dashboardData)
+    renderHome()
+
+    await waitFor(() => expect(screen.getByText('Mi rutina')).toBeInTheDocument())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Eliminar Mi rutina' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+
+    await waitFor(() =>
+      expect(screen.queryByText('Mi rutina')).not.toBeInTheDocument(),
+    )
+    expect(loadSavedWorkouts()).toHaveLength(0)
   })
 })

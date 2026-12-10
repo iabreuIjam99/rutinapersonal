@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Flame } from 'lucide-react'
+import { Flame, Trash2 } from 'lucide-react'
 import { BigButton } from '../components/ui/BigButton'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { PhaseBadge } from '../components/PhaseBadge'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { LanguageSelector } from '../components/LanguageSelector'
 import { WorkoutBuilder } from '../components/builder/WorkoutBuilder'
 import { ProfileForm } from '../components/ProfileForm'
+import { buildSessionPlan, estimateSessionSeconds } from '../engine/session'
 import { formatEstimate, greetingKeyForHour } from '../engine/format'
 import { useI18n } from '../i18n/LocaleProvider'
 import { EXERCISE_CATALOG } from '../data/exerciseCatalog'
@@ -17,6 +19,9 @@ import type { UserProfile } from '../data/userProfile'
 import { calculateBmi, getBmiCategory, recommendImpactLevel } from '../engine/bmi'
 import { findNextProgramSession, loadProgramProgress } from '../data/programProgress'
 import { getProgram } from '../data/programs'
+import { loadSavedWorkouts, removeSavedWorkout } from '../data/savedWorkouts'
+import type { SavedWorkout } from '../data/savedWorkouts'
+import { loadRestSeconds } from '../services/restPreferences'
 import { loadDashboard } from '../services/sessionService'
 import { useSession } from '../services/SessionProvider'
 import type { DashboardData } from '../services/sessionService'
@@ -127,6 +132,11 @@ export default function HomePage() {
   const [programProgress] = useState(() => loadProgramProgress())
   const [profile, setProfile] = useState<UserProfile | null>(() => loadUserProfile())
   const [hideOnboarding, setHideOnboarding] = useState(false)
+  const [savedWorkouts, setSavedWorkouts] = useState<SavedWorkout[]>(() =>
+    loadSavedWorkouts(),
+  )
+  const [deleteTarget, setDeleteTarget] = useState<SavedWorkout | null>(null)
+  const [savedStartError, setSavedStartError] = useState<string | null>(null)
 
   const load = async (): Promise<void> => {
     setStatus('loading')
@@ -198,6 +208,30 @@ export default function HomePage() {
 
   const onContinue = (): void => {
     navigate('/session')
+  }
+
+  const onStartSavedWorkout = async (workout: SavedWorkout): Promise<void> => {
+    if (hasLiveSession) return
+    setSavedStartError(null)
+    try {
+      await start({
+        exerciseIds: workout.exerciseIds,
+        workoutKind: 'builder',
+      })
+      navigate('/session')
+    } catch {
+      setSavedStartError(workout.id)
+    }
+  }
+
+  const confirmDeleteSavedWorkout = (): void => {
+    if (deleteTarget === null) return
+    setSavedWorkouts(removeSavedWorkout(deleteTarget.id))
+    setDeleteTarget(null)
+  }
+
+  const refreshSavedWorkouts = (): void => {
+    setSavedWorkouts(loadSavedWorkouts())
   }
 
   const onRetry = (): void => {
@@ -293,6 +327,74 @@ export default function HomePage() {
   const dashboard = data!
   const sessionsInPhase = dashboard.progress.sessionsInPhase
   const greeting = t(greetingKeyForHour(new Date().getHours()))
+  const preferredRest = loadRestSeconds() ?? dashboard.progress.phase.restSeconds
+
+  const savedSection =
+    savedWorkouts.length > 0 ? (
+      <section aria-label={t('saved.title')} className="space-y-3">
+        <h2 className="text-lg font-bold text-ink-50">{t('saved.title')}</h2>
+        <ul className="space-y-3">
+          {savedWorkouts.map((workout) => {
+            const plan = buildSessionPlan(
+              dashboard.progress.phase,
+              workout.exerciseIds,
+              preferredRest,
+            )
+            const estimate = formatEstimate(estimateSessionSeconds(plan))
+            const count = workout.exerciseIds.length
+            return (
+              <li
+                key={workout.id}
+                className="rounded-2xl border border-ink-700 bg-ink-900 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-bold text-ink-50">
+                      {workout.name}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-400">
+                      {t(
+                        count === 1
+                          ? 'saved.exercises.one'
+                          : 'saved.exercises.other',
+                        { count },
+                      )}{' '}
+                      · {estimate}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={t('saved.deleteAria', { name: workout.name })}
+                    onClick={() => setDeleteTarget(workout)}
+                    className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-2xl border border-ink-700 bg-ink-800 text-ember-400 transition-colors hover:border-ember-500/60 hover:bg-ember-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400 motion-reduce:transition-none"
+                  >
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="mt-3">
+                  <BigButton
+                    size="lg"
+                    fullWidth
+                    disabled={hasLiveSession}
+                    onClick={() => void onStartSavedWorkout(workout)}
+                  >
+                    {t('saved.start')}
+                  </BigButton>
+                </div>
+                {savedStartError === workout.id ? (
+                  <p role="alert" className="mt-2 text-sm font-semibold text-ember-400">
+                    {t('saved.startError')}
+                  </p>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+        {hasLiveSession ? (
+          <p className="text-xs text-ink-400">{t('saved.live')}</p>
+        ) : null}
+      </section>
+    ) : null
 
   return (
     <div className="pt-6 pb-4 px-4 space-y-6">
@@ -342,6 +444,7 @@ export default function HomePage() {
 
       {quickCard}
       {programCard}
+      {savedSection}
 
       <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4 space-y-3">
         <div className="flex items-center gap-3">
@@ -386,8 +489,21 @@ export default function HomePage() {
         catalog={localizedCatalog}
         phase={dashboard.progress.phase}
         onStart={onStartBuilder}
+        onSavedWorkout={refreshSavedWorkouts}
         disabled={hasLiveSession}
         recommendedImpact={recommendedImpact}
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title={t('saved.delete.title')}
+        description={t('saved.delete.body', {
+          name: deleteTarget?.name ?? '',
+        })}
+        confirmLabel={t('saved.delete.confirm')}
+        cancelLabel={t('builder.save.cancel')}
+        onConfirm={confirmDeleteSavedWorkout}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   )

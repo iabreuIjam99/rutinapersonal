@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { Sun, SunDim } from 'lucide-react'
 import { currentEntry } from '../engine/sessionReducer'
 import { formatTarget } from '../engine/format'
 import type { ExerciseId } from '../data/routine'
 import { useSession } from '../services/SessionProvider'
-import { hapticTap, keepScreenAwake } from '../services/deviceFeedback'
+import { hapticTap } from '../services/deviceFeedback'
+import { loadWakeLockEnabled, saveWakeLockEnabled } from '../services/wakeLockPreference'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { useI18n } from '../i18n/LocaleProvider'
 import { BigButton } from '../components/ui/BigButton'
 import { ProgressBar } from '../components/ui/ProgressBar'
@@ -25,26 +28,17 @@ export function SessionPage() {
   const [exitError, setExitError] = useState(false)
   const [techOpen, setTechOpen] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  const [wakeLockEnabled, setWakeLockEnabled] = useState(() => loadWakeLockEnabled())
 
-  useEffect(() => {
-    let cancelled = false
-    let release: (() => Promise<void>) | null = null
+  useWakeLock(
+    session !== null && session.status !== 'finished' && wakeLockEnabled,
+  )
 
-    void keepScreenAwake().then((dispose) => {
-      if (cancelled) {
-        void dispose()
-        return
-      }
-      release = dispose
-    })
-
-    return () => {
-      cancelled = true
-      if (release != null) {
-        void release()
-      }
-    }
-  }, [])
+  const toggleWakeLock = (): void => {
+    const next = !wakeLockEnabled
+    setWakeLockEnabled(next)
+    saveWakeLockEnabled(next)
+  }
 
   if (!session) {
     return <Navigate to="/" replace />
@@ -151,6 +145,33 @@ export function SessionPage() {
               <BigButton variant="ghost" size="lg" onClick={handleExit}>
                 {t('session.exit')}
               </BigButton>
+            </div>
+            <div className="mt-2 flex justify-center">
+              <button
+                type="button"
+                aria-pressed={wakeLockEnabled}
+                aria-label={t('session.wakeLock.aria')}
+                onClick={toggleWakeLock}
+                className={[
+                  'inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-sm font-semibold',
+                  'transition-colors motion-reduce:transition-none',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400',
+                  wakeLockEnabled
+                    ? 'bg-ember-500/15 text-ember-400'
+                    : 'text-ink-500 hover:text-ink-300',
+                ].join(' ')}
+              >
+                {wakeLockEnabled ? (
+                  <Sun className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <SunDim className="h-5 w-5" aria-hidden="true" />
+                )}
+                {t(
+                  wakeLockEnabled
+                    ? 'session.wakeLock.on'
+                    : 'session.wakeLock.off',
+                )}
+              </button>
             </div>
             {exitError && (
               <p role="alert" className="mt-3 text-center text-sm font-semibold text-ember-400">

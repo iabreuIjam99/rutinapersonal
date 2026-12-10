@@ -21,6 +21,10 @@ import {
   EQUIPMENT_STORAGE_KEY,
   saveEquipmentSelection,
 } from '../../services/equipmentPreferences'
+import {
+  SAVED_WORKOUTS_STORAGE_KEY,
+  loadSavedWorkouts,
+} from '../../data/savedWorkouts'
 import { WorkoutBuilder } from './WorkoutBuilder'
 
 function repsTargets(reps: number): Record<PhaseId, ExerciseTarget> {
@@ -294,6 +298,24 @@ describe('WorkoutBuilder', () => {
     expect(
       screen.getByText(formatTarget(targetFor('plancha-core'))),
     ).toBeInTheDocument()
+  })
+
+  it('guarda la rutina como favorita desde el paso 3', () => {
+    renderBuilder()
+    reachPlan()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Guardar como favorita' }),
+    )
+    fireEvent.change(screen.getByLabelText('Nombre de la rutina'), {
+      target: { value: 'Mi rutina' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rutina' }))
+
+    expect(screen.getByText('Rutina guardada.')).toBeInTheDocument()
+    expect(localStorage.getItem(SAVED_WORKOUTS_STORAGE_KEY)).not.toBeNull()
+    expect(loadSavedWorkouts()).toHaveLength(1)
+    expect(loadSavedWorkouts()[0]!.name).toBe('Mi rutina')
   })
 
   it('navega hacia atrás conservando equipo y músculos', () => {
