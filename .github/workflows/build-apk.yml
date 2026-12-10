@@ -78,7 +78,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          node -e "const fs = require('fs'); const repo = process.env.GITHUB_REPOSITORY; const version = process.env.VERSION; fs.writeFileSync('update.json', JSON.stringify({ version, url: 'https://github.com/' + repo + '/releases/latest/download/dist.zip' }, null, 2));"
+          node -e "const fs = require('fs'); const crypto = require('crypto'); const repo = process.env.GITHUB_REPOSITORY; const version = process.env.VERSION; const checksum = crypto.createHash('sha256').update(fs.readFileSync('dist.zip')).digest('hex'); fs.writeFileSync('update.json', JSON.stringify({ version, url: 'https://github.com/' + repo + '/releases/latest/download/dist.zip', checksum }, null, 2));"
 
       - name: Publish release with OTA bundle
         uses: softprops/action-gh-release@v2

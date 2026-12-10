@@ -159,7 +159,7 @@ export function compareVersions(a: string, b: string): number {
 
 export function readUpdatePayload(
   data: unknown,
-): { version: string; url: string } | null {
+): { version: string; url: string; checksum: string } | null {
   let value: unknown = data
 
   if (typeof value === 'string') {
@@ -177,6 +177,7 @@ export function readUpdatePayload(
   const record = value as Record<string, unknown>
   const version = record.version
   const url = record.url
+  const checksum = record.checksum
 
   if (typeof version !== 'string' || version.trim().length === 0) {
     return null
@@ -187,8 +188,12 @@ export function readUpdatePayload(
   if (!url.startsWith('https://')) {
     return null
   }
+  // Capgo v9 exige el SHA-256 del zip: sin checksum, download() se rechaza.
+  if (typeof checksum !== 'string' || !/^[a-fA-F0-9]{64}$/.test(checksum.trim())) {
+    return null
+  }
 
-  return { version, url }
+  return { version, url, checksum: checksum.trim().toLowerCase() }
 }
 
 /** Alias histórico: el lector acepta objetos ya parseados o strings JSON crudos. */
@@ -294,6 +299,7 @@ async function runCheck(
     const bundle = await CapacitorUpdater.download({
       url: payload.url,
       version: payload.version,
+      checksum: payload.checksum,
     })
 
     pendingBundle = { id: bundle.id, version: bundle.version }

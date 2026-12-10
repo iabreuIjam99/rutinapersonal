@@ -39,10 +39,16 @@ import { resetDatabase } from '../db/testing'
 
 const UPDATE_URL = 'https://example.com/update.json'
 const BUNDLE_URL = 'https://example.com/dist.zip'
+const BUNDLE_CHECKSUM =
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 const LOCAL_VERSION = '0.1.0'
 
-function payload(version = '0.2.0'): { version: string; url: string } {
-  return { version, url: BUNDLE_URL }
+function payload(version = '0.2.0'): {
+  version: string
+  url: string
+  checksum: string
+} {
+  return { version, url: BUNDLE_URL, checksum: BUNDLE_CHECKSUM }
 }
 
 beforeEach(async () => {
@@ -114,6 +120,29 @@ describe('parseUpdatePayload', () => {
     expect(parseUpdatePayload({ version: '0.2.0' })).toBeNull()
   })
 
+  test('exige un checksum SHA-256 válido', () => {
+    expect(
+      parseUpdatePayload({ version: '0.2.0', url: BUNDLE_URL }),
+    ).toBeNull()
+    expect(
+      parseUpdatePayload({ version: '0.2.0', url: BUNDLE_URL, checksum: '' }),
+    ).toBeNull()
+    expect(
+      parseUpdatePayload({
+        version: '0.2.0',
+        url: BUNDLE_URL,
+        checksum: 'abc123',
+      }),
+    ).toBeNull()
+    expect(
+      parseUpdatePayload({
+        version: '0.2.0',
+        url: BUNDLE_URL,
+        checksum: BUNDLE_CHECKSUM.toUpperCase(),
+      }),
+    ).toEqual(payload())
+  })
+
   test('exige que la url sea https', () => {
     expect(parseUpdatePayload({ version: '0.2.0', url: 'http://example.com/dist.zip' })).toBeNull()
     expect(parseUpdatePayload({ version: '0.2.0', url: 'ftp://example.com/dist.zip' })).toBeNull()
@@ -159,7 +188,11 @@ describe('checkForUpdate', () => {
       readTimeout: 15000,
       headers: { Accept: 'application/json' },
     })
-    expect(mocks.download).toHaveBeenCalledWith({ url: BUNDLE_URL, version: '0.2.0' })
+    expect(mocks.download).toHaveBeenCalledWith({
+      url: BUNDLE_URL,
+      version: '0.2.0',
+      checksum: BUNDLE_CHECKSUM,
+    })
     expect(state.status).toBe('ready')
     expect(state.remoteVersion).toBe('0.2.0')
     expect(getPendingUpdate()).toEqual({ id: 'bundle-1', version: '0.2.0' })
@@ -223,6 +256,18 @@ describe('checkForUpdate', () => {
     await expect(checkForUpdate({ url: UPDATE_URL })).resolves.toMatchObject({
       status: 'invalid-payload',
     })
+  })
+
+  test('rechaza un manifiesto sin checksum y no intenta descargar', async () => {
+    mocks.httpGet.mockResolvedValueOnce({
+      status: 200,
+      data: { version: '0.2.0', url: BUNDLE_URL },
+    })
+
+    await expect(
+      checkForUpdate({ url: UPDATE_URL, version: LOCAL_VERSION }),
+    ).resolves.toMatchObject({ status: 'invalid-payload' })
+    expect(mocks.download).not.toHaveBeenCalled()
   })
 
   test('un fallo de descarga no se reporta como offline', async () => {
