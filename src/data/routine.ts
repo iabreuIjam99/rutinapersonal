@@ -44,10 +44,17 @@ export type ExerciseId =
   | 'puente-gluteo'
   | 'extension-cadera-banda'
   | 'buenos-dias-banda'
+  | 'press-inclinado-banco'
+  | 'remo-una-mano-banco'
+  | 'press-hombros-sentado-banco'
+  | 'curl-predicador-banco'
+  | 'extension-triceps-sentado-banco'
+  | 'sentadilla-banco-copa'
 
 export type PhaseId = 'adaptacion' | 'progresion' | 'intensidad'
 export type WorkoutKind = 'base' | 'builder' | 'program'
 export type ImpactLevel = 'low' | 'moderate' | 'high'
+export type ExerciseMediaKind = 'frames' | 'diagram' | 'svg'
 
 export type EquipmentId =
   | 'bodyweight'
@@ -55,6 +62,7 @@ export type EquipmentId =
   | 'kettlebell'
   | 'pushup-board'
   | 'ab-roller'
+  | 'bench'
   | 'barbell'
   | 'band'
 
@@ -102,6 +110,8 @@ export interface ExerciseDefinition extends Exercise, BuilderExercise {
   secondaryMuscles: readonly MuscleId[]
   targetsByPhase: Record<PhaseId, ExerciseTarget>
   datasetId?: string
+  media?: ExerciseMediaKind
+  diagramFile?: string
   impact: ImpactLevel
 }
 

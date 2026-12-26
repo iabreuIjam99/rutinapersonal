@@ -8,6 +8,7 @@ const EQUIPMENT_IDS: readonly EquipmentId[] = [
   'kettlebell',
   'pushup-board',
   'ab-roller',
+  'bench',
   'barbell',
   'band',
 ]

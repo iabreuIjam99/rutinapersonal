@@ -8,6 +8,7 @@ export type ProgramId =
   | 'quema-metabolica-sin-saltos'
   | 'fuerza-total-mancuernas'
   | 'empuje-tren-superior'
+  | 'principiante-banco-casa'
 
 export interface ProgramSession {
   id: string
@@ -403,6 +404,63 @@ export const PROGRAMS: readonly TrainingProgram[] = [
           'rotacion-externa',
           'flexion-inclinada',
           'plancha-core',
+        ],
+      },
+    ],
+  }),
+  makeProgram({
+    id: 'principiante-banco-casa',
+    title: 'Principiante con Banco',
+    tagline: 'Domina los básicos de fuerza en casa con tu banco ajustable y mancuernas.',
+    description:
+      'Un plan de tres días para principiantes que combina los seis movimientos esenciales con banco y mancuernas. Sesiones de bajo impacto para dominar cada patrón con control.',
+    level: 'Principiante',
+    impact: 'low',
+    goal: 'Aprender la técnica y ganar fuerza base con banco ajustable y mancuernas.',
+    sessionsPerWeek: 3,
+    estimatedMinutes: 25,
+    equipment: ['bench', 'dumbbell'],
+    sessionTemplates: [
+      {
+        title: 'Empuje y piernas con banco',
+        description:
+          'Press inclinado, press de hombros y sentadilla copa para trabajar empuje y piernas con apoyo.',
+        exerciseIds: [
+          'calentamiento',
+          'sentadilla-banco-copa',
+          'press-inclinado-banco',
+          'press-hombros-sentado-banco',
+          'remo-una-mano-banco',
+          'curl-predicador-banco',
+          'extension-triceps-sentado-banco',
+        ],
+      },
+      {
+        title: 'Tirón y brazos con banco',
+        description:
+          'Remo, curl predicador y extensión de tríceps para equilibrar espalda y brazos.',
+        exerciseIds: [
+          'calentamiento',
+          'sentadilla-banco-copa',
+          'remo-una-mano-banco',
+          'press-hombros-sentado-banco',
+          'press-inclinado-banco',
+          'curl-predicador-banco',
+          'extension-triceps-sentado-banco',
+        ],
+      },
+      {
+        title: 'Full body con banco',
+        description:
+          'Repasa los seis básicos con banco y mancuernas en una sesión completa y controlada.',
+        exerciseIds: [
+          'calentamiento',
+          'sentadilla-banco-copa',
+          'press-inclinado-banco',
+          'remo-una-mano-banco',
+          'press-hombros-sentado-banco',
+          'extension-triceps-sentado-banco',
+          'curl-predicador-banco',
         ],
       },
     ],

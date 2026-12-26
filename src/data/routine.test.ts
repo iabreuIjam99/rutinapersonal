@@ -124,7 +124,7 @@ describe('MorningForge routine and phases', () => {
 
   it('provides valid positive targets for every catalog entry and phase', () => {
     const phaseIds = PHASES.map(({ id }) => id)
-    expect(EXERCISE_CATALOG).toHaveLength(40)
+    expect(EXERCISE_CATALOG).toHaveLength(46)
 
     for (const exercise of EXERCISE_CATALOG) {
       expect(exercise.equipmentOptions.length).toBeGreaterThan(0)

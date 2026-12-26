@@ -9,6 +9,7 @@ const EQUIPMENT_NAMES = [
   'Kettlebell',
   'Tabla de flexiones',
   'Rueda abdominal',
+  'Banco ajustable',
   'Barra (opcional)',
   'Banda elástica (opcional)',
 ] as const
@@ -25,7 +26,7 @@ function renderPicker(selectedEquipment: readonly EquipmentId[] = []) {
 }
 
 describe('EquipmentPicker', () => {
-  it('renderiza las siete tarjetas como botones de selección múltiple', () => {
+  it('renderiza las ocho tarjetas como botones de selección múltiple', () => {
     renderPicker()
 
     expect(
@@ -33,7 +34,7 @@ describe('EquipmentPicker', () => {
     ).toBeInTheDocument()
 
     const buttons = screen.getAllByRole('button')
-    expect(buttons).toHaveLength(7)
+    expect(buttons).toHaveLength(8)
     for (const name of EQUIPMENT_NAMES) {
       const button = screen.getByRole('button', { name })
       expect(button).toHaveAttribute('aria-pressed')
@@ -66,6 +67,17 @@ describe('EquipmentPicker', () => {
 
     expect(onToggle).toHaveBeenCalledTimes(1)
     expect(onToggle).toHaveBeenCalledWith('band')
+  })
+
+  it('avisa del banco ajustable pulsado con su identificador', () => {
+    const { onToggle } = renderPicker(['dumbbell'])
+
+    const bench = screen.getByRole('button', { name: 'Banco ajustable' })
+    expect(bench).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(bench)
+
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(onToggle).toHaveBeenCalledWith('bench')
   })
 
   it('marca barra y bandas como opcionales y las mantiene seleccionables', () => {

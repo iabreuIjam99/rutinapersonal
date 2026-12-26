@@ -28,10 +28,10 @@ function storageWith(value: string | null): Storage {
 describe('equipment preferences', () => {
   it('loads the saved selection and drops unknown values and duplicates', () => {
     const storage = storageWith(
-      JSON.stringify(['dumbbell', 'band', 'dumbbell', 'youtube-link']),
+      JSON.stringify(['dumbbell', 'bench', 'band', 'dumbbell', 'youtube-link']),
     )
 
-    expect(loadEquipmentSelection(storage)).toEqual(['dumbbell', 'band'])
+    expect(loadEquipmentSelection(storage)).toEqual(['dumbbell', 'bench', 'band'])
   })
 
   it('returns an empty selection for missing or corrupt preferences', () => {
@@ -42,10 +42,10 @@ describe('equipment preferences', () => {
   it('saves the selection under the versioned local key', () => {
     const storage = storageWith(null)
 
-    saveEquipmentSelection(['bodyweight', 'kettlebell'], storage)
+    saveEquipmentSelection(['bodyweight', 'bench', 'kettlebell'], storage)
 
     expect(storage.getItem(EQUIPMENT_STORAGE_KEY)).toBe(
-      JSON.stringify(['bodyweight', 'kettlebell']),
+      JSON.stringify(['bodyweight', 'bench', 'kettlebell']),
     )
   })
 

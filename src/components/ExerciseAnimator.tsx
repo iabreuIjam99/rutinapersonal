@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import type { ExerciseId } from '../data/routine'
-import { exercisePhotoSources } from '../data/exercisePhotos'
+import { exerciseMedia } from '../data/exercisePhotos'
 import { useI18n } from '../i18n/LocaleProvider'
 import { ExerciseSvg } from './ExerciseSvg'
 
@@ -46,14 +46,20 @@ export function ExerciseAnimator({
   className?: string
 }) {
   const { t } = useI18n()
-  const sources = useMemo(() => exercisePhotoSources(exerciseId), [exerciseId])
+  const media = useMemo(() => exerciseMedia(exerciseId), [exerciseId])
   const reduced = useReducedMotion()
   const [active, setActive] = useState<0 | 1>(0)
   const [paused, setPaused] = useState(false)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (sources === null || failed || paused || reduced) {
+    setActive(0)
+    setPaused(false)
+    setFailed(false)
+  }, [exerciseId])
+
+  useEffect(() => {
+    if (media.kind !== 'frames' || failed || paused || reduced) {
       return
     }
     const timer = setInterval(() => {
@@ -62,24 +68,63 @@ export function ExerciseAnimator({
     return () => {
       clearInterval(timer)
     }
-  }, [sources, failed, paused, reduced])
+  }, [media, failed, paused, reduced])
 
-  const showSvg = sources === null || failed
-  const showPause = sources !== null && !failed && !reduced
+  const showSvg = media.kind === 'svg' || failed
+  const showPause = media.kind === 'frames' && !failed && !reduced
 
   return (
-    <div data-testid="exercise-animator" data-active={String(active)} className={className}>
+    <div
+      data-testid="exercise-animator"
+      data-active={String(active)}
+      data-media={media.kind}
+      className={className}
+    >
       {showSvg ? (
         <ExerciseSvg
           className={compact ? 'h-full w-full text-ember-500' : 'mx-auto h-40 w-40 text-ember-500'}
         />
+      ) : media.kind === 'diagram' ? (
+        compact ? (
+          <div
+            role="img"
+            aria-label={t('technique.demo')}
+            className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-ink-900"
+          >
+            <img
+              data-testid="exercise-diagram"
+              src={media.src}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              onError={() => setFailed(true)}
+              className="h-full w-full object-contain"
+            />
+          </div>
+        ) : (
+          <div
+            role="img"
+            aria-label={t('technique.demo')}
+            className="relative mx-auto w-full max-w-xs rounded-2xl border border-ink-700 bg-ink-900 p-2 sm:max-w-sm"
+          >
+            <img
+              data-testid="exercise-diagram"
+              src={media.src}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              onError={() => setFailed(true)}
+              className="block h-auto max-h-72 w-full rounded-xl bg-ink-950 object-contain"
+            />
+          </div>
+        )
       ) : (
         <div
           role="img"
           aria-label={t('technique.demo')}
           className="relative mx-auto aspect-square w-full max-w-xs"
         >
-          {sources.map((src, index) => (
+          {media.sources.map((src, index) => (
             <img
               key={src}
               data-testid={`exercise-frame-${index}`}

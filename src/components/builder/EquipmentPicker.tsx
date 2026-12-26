@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 import {
   AlignHorizontalJustifyCenter,
   Cable,
@@ -13,11 +13,32 @@ import type { EquipmentId } from '../../data/routine'
 import { useI18n } from '../../i18n/LocaleProvider'
 import type { MessageKey } from '../../i18n/types'
 
+function BenchIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M4 7.5 9 12.5" />
+      <path d="M9 12.5h10.5" />
+      <path d="M11.5 12.5 10.5 19" />
+      <path d="M18 12.5 19 19" />
+      <path d="M8.5 19h12" />
+    </svg>
+  )
+}
+
 interface EquipmentOption {
   id: EquipmentId
   detailKey: MessageKey
   optional: boolean
-  icon: LucideIcon
+  icon: ComponentType<{ className?: string }>
 }
 
 const EQUIPMENT_OPTIONS: readonly EquipmentOption[] = [
@@ -50,6 +71,12 @@ const EQUIPMENT_OPTIONS: readonly EquipmentOption[] = [
     detailKey: 'equipment.detail.abRoller',
     optional: false,
     icon: Disc3,
+  },
+  {
+    id: 'bench',
+    detailKey: 'equipment.detail.bench',
+    optional: false,
+    icon: BenchIcon,
   },
   {
     id: 'barbell',

@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url'
 const RAW = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main'
 const CATALOG_URL = `${RAW}/dist/exercises.json`
 // Espejo exacto de `datasetId` en `src/data/exerciseCatalog.ts`.
-// `calentamiento` queda fuera a propósito: no tiene datasetId.
+// `calentamiento` y los ejercicios locales con diagrama quedan fuera a
+// propósito: no tienen datasetId y este script no debe descargarlos.
 const EXERCISES = {
   'sentadilla-goblet': 'Goblet_Squat',
   'remo-una-mano': 'One-Arm_Dumbbell_Row',

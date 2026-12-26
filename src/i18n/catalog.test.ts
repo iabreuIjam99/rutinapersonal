@@ -111,6 +111,33 @@ describe('catalog dictionaries', () => {
     }
   })
 
+  it('includes the bench equipment, bench diagrams and sixth program in both locales', () => {
+    expect(es.equipment.bench).toBe('Banco ajustable')
+    expect(en.equipment.bench).toBe('Adjustable bench')
+
+    const benchIds = [
+      'press-inclinado-banco',
+      'remo-una-mano-banco',
+      'press-hombros-sentado-banco',
+      'curl-predicador-banco',
+      'extension-triceps-sentado-banco',
+      'sentadilla-banco-copa',
+    ] as const
+    for (const exerciseId of benchIds) {
+      expect(es.exercises[exerciseId].hint).toContain('banco')
+      expect(en.exercises[exerciseId].hint).toContain('bench')
+    }
+
+    expect(es.programs['principiante-banco-casa'].title).toBe('Principiante con Banco')
+    expect(es.programs['principiante-banco-casa'].tagline).toBe(
+      'Domina los básicos de fuerza en casa con tu banco ajustable y mancuernas.',
+    )
+    expect(en.programs['principiante-banco-casa'].title).toBe('Beginner Bench Full Body')
+    expect(en.programs['principiante-banco-casa'].tagline).toBe(
+      'Master essential home strength moves with your adjustable bench and dumbbells.',
+    )
+  })
+
   it('has no missing keys between es and en at any level', () => {
     expect(Object.keys(en.exercises).sort()).toEqual(
       Object.keys(es.exercises).sort(),

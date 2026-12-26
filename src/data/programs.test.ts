@@ -66,6 +66,15 @@ const EXPECTED_METADATA: readonly ExpectedProgramMetadata[] = [
     estimatedMinutes: 25,
     equipment: ['pushup-board', 'dumbbell'],
   },
+  {
+    id: 'principiante-banco-casa',
+    title: 'Principiante con Banco',
+    level: 'Principiante',
+    impact: 'low',
+    sessionsPerWeek: 3,
+    estimatedMinutes: 25,
+    equipment: ['bench', 'dumbbell'],
+  },
 ]
 
 interface ExpectedSessionTemplate {
@@ -279,6 +288,44 @@ const EXPECTED_TEMPLATES: Record<string, readonly ExpectedSessionTemplate[]> = {
       ],
     },
   ],
+  'principiante-banco-casa': [
+    {
+      title: 'Empuje y piernas con banco',
+      exerciseIds: [
+        'calentamiento',
+        'sentadilla-banco-copa',
+        'press-inclinado-banco',
+        'press-hombros-sentado-banco',
+        'remo-una-mano-banco',
+        'curl-predicador-banco',
+        'extension-triceps-sentado-banco',
+      ],
+    },
+    {
+      title: 'Tirón y brazos con banco',
+      exerciseIds: [
+        'calentamiento',
+        'sentadilla-banco-copa',
+        'remo-una-mano-banco',
+        'press-hombros-sentado-banco',
+        'press-inclinado-banco',
+        'curl-predicador-banco',
+        'extension-triceps-sentado-banco',
+      ],
+    },
+    {
+      title: 'Full body con banco',
+      exerciseIds: [
+        'calentamiento',
+        'sentadilla-banco-copa',
+        'press-inclinado-banco',
+        'remo-una-mano-banco',
+        'press-hombros-sentado-banco',
+        'extension-triceps-sentado-banco',
+        'curl-predicador-banco',
+      ],
+    },
+  ],
 }
 
 const EXPECTED_WEEK_THEMES: readonly { title: string; summary: string }[] = [
@@ -289,8 +336,8 @@ const EXPECTED_WEEK_THEMES: readonly { title: string; summary: string }[] = [
 ]
 
 describe('training program catalog', () => {
-  it('contains exactly five programs with unique ids in the expected order', () => {
-    expect(PROGRAMS).toHaveLength(5)
+  it('contains exactly six programs with unique ids in the expected order', () => {
+    expect(PROGRAMS).toHaveLength(6)
 
     const ids = PROGRAMS.map(({ id }) => id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -357,7 +404,7 @@ describe('training program catalog', () => {
           for (const exerciseId of session.exerciseIds) {
             const exercise = getExercise(exerciseId)
             const compatible = exercise.equipmentOptions.some((group) =>
-              group.some(
+              group.every(
                 (equipmentId) =>
                   equipmentId === 'bodyweight' || programEquipment.has(equipmentId),
               ),
@@ -369,6 +416,32 @@ describe('training program catalog', () => {
             ).toBe(true)
           }
         }
+      }
+    }
+  })
+
+  it('builds every beginner bench session from the warm-up and the six new exercises', () => {
+    const program = getProgram('principiante-banco-casa')
+    expect(program).toBeDefined()
+    if (!program) return
+
+    expect(program.weeks).toHaveLength(4)
+    expect(program.sessionsPerWeek).toBe(3)
+    expect(totalProgramSessions(program)).toBe(12)
+
+    const expectedIds = [
+      'calentamiento',
+      'press-inclinado-banco',
+      'remo-una-mano-banco',
+      'press-hombros-sentado-banco',
+      'curl-predicador-banco',
+      'extension-triceps-sentado-banco',
+      'sentadilla-banco-copa',
+    ]
+    for (const week of program.weeks) {
+      for (const session of week.sessions) {
+        expect(session.exerciseIds).toHaveLength(7)
+        expect(new Set(session.exerciseIds)).toEqual(new Set(expectedIds))
       }
     }
   })

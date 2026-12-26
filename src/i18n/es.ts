@@ -154,6 +154,7 @@ export const es: Dictionary = {
     'equipment.detail.kettlebell': 'Peso con asa',
     'equipment.detail.pushupBoard': 'Superficie inclinada',
     'equipment.detail.abRoller': 'Rueda con eje',
+    'equipment.detail.bench': 'Respaldo regulable',
     'equipment.detail.barbell': 'Barra con discos',
     'equipment.detail.band': 'Banda de resistencia',
     // MuscleSelector

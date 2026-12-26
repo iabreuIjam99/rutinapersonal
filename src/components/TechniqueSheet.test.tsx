@@ -25,6 +25,16 @@ describe('TechniqueSheet', () => {
     expect(screen.getByTestId('exercise-animator')).toBeInTheDocument()
   })
 
+  it('abierto con un ejercicio de banco muestra su diagrama único', () => {
+    render(<TechniqueSheet {...props} exerciseId="press-inclinado-banco" />)
+
+    expect(screen.getByTestId('exercise-diagram')).toHaveAttribute(
+      'src',
+      '/exercises/press-inclinado-banco/diagram.jpg',
+    )
+    expect(screen.queryByTestId('exercise-frame-0')).not.toBeInTheDocument()
+  })
+
   it('Cerrar y Escape llaman a onClose', () => {
     const onClose = vi.fn()
     render(<TechniqueSheet {...props} onClose={onClose} />)

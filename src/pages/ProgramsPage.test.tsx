@@ -47,7 +47,7 @@ describe('ProgramsPage', () => {
     localStorage.clear()
   })
 
-  it('muestra la cabecera y las cinco tarjetas de programa', () => {
+  it('muestra la cabecera y las seis tarjetas de programa', () => {
     renderPage()
 
     expect(
@@ -116,6 +116,19 @@ describe('ProgramsPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('muestra el programa de banco con su equipo y métricas', () => {
+    renderPage()
+
+    const bench = programLink('Principiante con Banco')
+    expect(within(bench).getByText('Principiante')).toBeInTheDocument()
+    expect(
+      within(bench).getByText('4 sem. · 25 min · 3x/sem.'),
+    ).toBeInTheDocument()
+    expect(
+      within(bench).getByText('Banco ajustable · Mancuernas'),
+    ).toBeInTheDocument()
+  })
+
   it('enlaza cada tarjeta con su ruta de detalle', () => {
     renderPage()
 
@@ -153,6 +166,11 @@ describe('ProgramsPage', () => {
     expect(
       within(bodyweight).getByText('Dumbbells · Kettlebell · Bodyweight'),
     ).toBeInTheDocument()
+
+    const bench = programLink('Beginner Bench Full Body')
+    expect(
+      within(bench).getByText('Adjustable bench · Dumbbells'),
+    ).toBeInTheDocument()
   })
 
   it('en inglés traduce las insignias Recommended y In progress', () => {
@@ -170,11 +188,12 @@ describe('ProgramsPage', () => {
 })
 
 describe('EQUIPMENT_LABELS', () => {
-  it('cubre los siete equipos con sus etiquetas en español', () => {
+  it('cubre los ocho equipos con sus etiquetas en español', () => {
     expect(EQUIPMENT_LABELS).toEqual({
       bodyweight: 'Peso corporal',
       dumbbell: 'Mancuernas',
       kettlebell: 'Kettlebell',
+      bench: 'Banco ajustable',
       'pushup-board': 'Tabla de flexiones',
       'ab-roller': 'Rueda abdominal',
       barbell: 'Barra',

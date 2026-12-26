@@ -2,16 +2,28 @@ import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { BASE_ROUTINE_IDS, FULL_BODY_MUSCLES, PHASES } from './routine'
-import { EXERCISE_CATALOG } from './exerciseCatalog'
-import { exercisePhotoSources } from './exercisePhotos'
+import { EXERCISE_CATALOG, getExercise } from './exerciseCatalog'
+import {
+  exerciseDiagramSource,
+  exerciseMedia,
+  exercisePhotoSources,
+} from './exercisePhotos'
 import { filterCompatibleExercises } from '../engine/workoutBuilder'
 
+const BENCH_EXERCISES = [
+  'press-inclinado-banco',
+  'remo-una-mano-banco',
+  'press-hombros-sentado-banco',
+  'curl-predicador-banco',
+  'extension-triceps-sentado-banco',
+  'sentadilla-banco-copa',
+] as const
+
 describe('offline exercise catalog', () => {
-  it('contains 30–40 unique entries and preserves every v1 exercise id', () => {
+  it('contains 46 unique entries and preserves every v1 exercise id', () => {
     const ids = EXERCISE_CATALOG.map(({ id }) => id)
 
-    expect(ids.length).toBeGreaterThanOrEqual(30)
-    expect(ids.length).toBeLessThanOrEqual(40)
+    expect(ids).toHaveLength(46)
     expect(new Set(ids).size).toBe(ids.length)
     for (const exerciseId of BASE_ROUTINE_IDS) {
       expect(ids).toContain(exerciseId)
@@ -54,9 +66,72 @@ describe('offline exercise catalog', () => {
 
     expect(getWarmup()).toBeUndefined()
     expect(exercisePhotoSources('calentamiento')).toBeNull()
+    expect(exerciseDiagramSource('calentamiento')).toBeNull()
+    expect(exerciseMedia('calentamiento')).toEqual({ kind: 'svg' })
   })
 
-  it('makes every selectable equipment option yield at least one builder exercise', () => {
+  it('maps the six local bench exercises to one diagram and no frame pair', () => {
+    for (const exerciseId of BENCH_EXERCISES) {
+      const exercise = getExercise(exerciseId)
+      const diagram = `/exercises/${exerciseId}/diagram.jpg`
+
+      expect(exercise.datasetId).toBeUndefined()
+      expect(exercise.media).toBe('diagram')
+      expect(exercisePhotoSources(exerciseId)).toBeNull()
+      expect(exerciseDiagramSource(exerciseId)).toBe(diagram)
+      expect(exerciseMedia(exerciseId)).toEqual({ kind: 'diagram', src: diagram })
+      expect(
+        existsSync(join(process.cwd(), 'public', 'exercises', exerciseId, 'diagram.jpg')),
+      ).toBe(true)
+    }
+  })
+
+  it('adds six low-impact beginner bench exercises requiring bench and dumbbell together', () => {
+    const expectedMuscles: Record<
+      (typeof BENCH_EXERCISES)[number],
+      readonly [string, readonly string[]]
+    > = {
+      'press-inclinado-banco': ['chest', ['shoulders', 'triceps']],
+      'remo-una-mano-banco': ['back', ['biceps']],
+      'press-hombros-sentado-banco': ['shoulders', ['triceps']],
+      'curl-predicador-banco': ['biceps', []],
+      'extension-triceps-sentado-banco': ['triceps', []],
+      'sentadilla-banco-copa': ['quadriceps', ['hamstrings-glutes']],
+    }
+
+    for (const exerciseId of BENCH_EXERCISES) {
+      const exercise = getExercise(exerciseId)
+      expect(exercise.impact).toBe('low')
+      expect(exercise.equipmentOptions).toEqual([['bench', 'dumbbell']])
+      expect(exercise.primaryMuscle).toBe(expectedMuscles[exerciseId][0])
+      expect(exercise.secondaryMuscles).toEqual(expectedMuscles[exerciseId][1])
+      expect(exercise.builderEligible).not.toBe(false)
+      expect(exercise.hint).toMatch(/banco/i)
+
+      for (const phaseId of PHASES.map(({ id }) => id)) {
+        const target = exercise.targetsByPhase[phaseId]
+        expect(target.sets).toBeGreaterThan(0)
+        expect(target.kind).toBe('reps')
+      }
+    }
+  })
+
+  it('requires bench AND dumbbell for the bench exercises in the builder', () => {
+    const idsFor = (equipment: readonly ('bench' | 'dumbbell')[]) =>
+      filterCompatibleExercises(EXERCISE_CATALOG, equipment, FULL_BODY_MUSCLES).map(
+        ({ id }) => id,
+      )
+
+    expect(idsFor(['bench'])).not.toEqual(expect.arrayContaining([...BENCH_EXERCISES]))
+    expect(idsFor(['dumbbell'])).not.toEqual(expect.arrayContaining([...BENCH_EXERCISES]))
+    for (const exerciseId of BENCH_EXERCISES) {
+      expect(idsFor(['bench'])).not.toContain(exerciseId)
+      expect(idsFor(['dumbbell'])).not.toContain(exerciseId)
+      expect(idsFor(['bench', 'dumbbell'])).toContain(exerciseId)
+    }
+  })
+
+  it('makes every selectable non-bench equipment option yield at least one builder exercise', () => {
     const equipmentIds = [
       'bodyweight',
       'dumbbell',

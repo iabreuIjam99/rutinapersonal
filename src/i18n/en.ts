@@ -215,6 +215,30 @@ const EXERCISES: Record<ExerciseId, ExerciseText> = {
     name: 'Band Good Morning',
     hint: 'Step on the band, bring it over your shoulders and perform a controlled hip hinge.',
   },
+  'press-inclinado-banco': {
+    name: 'Incline Bench Press',
+    hint: 'Set the bench to 30°–45°, keep your back supported, elbows at ~45°; press up without locking out.',
+  },
+  'remo-una-mano-banco': {
+    name: 'One-Arm Bench Row',
+    hint: 'Place one hand and knee on the flat bench, keep your back straight and row the dumbbell toward your hip.',
+  },
+  'press-hombros-sentado-banco': {
+    name: 'Seated Bench Shoulder Press',
+    hint: 'Set the bench backrest to ~80°–85°, keep your lower back supported and press the dumbbells up without clanking them.',
+  },
+  'curl-predicador-banco': {
+    name: 'Preacher Bench Curl',
+    hint: "Use the bench's front preacher pad, keep your arms against the support and lower under control without hyperextending your elbow.",
+  },
+  'extension-triceps-sentado-banco': {
+    name: 'Seated Bench Triceps Extension',
+    hint: 'Sit with the bench backrest upright, hold one dumbbell with both hands under the top plate and extend your elbows pointing forward.',
+  },
+  'sentadilla-banco-copa': {
+    name: 'Bench Goblet Squat',
+    hint: 'Place the flat bench behind you, hold the dumbbell at your chest and lower under control until your glutes gently touch the bench.',
+  },
 }
 
 const PROGRAMS_TEXT: Record<ProgramId, ProgramText> = {
@@ -343,6 +367,30 @@ const PROGRAMS_TEXT: Record<ProgramId, ProgramText> = {
       },
     ],
   }),
+  'principiante-banco-casa': programText({
+    title: 'Beginner Bench Full Body',
+    tagline: 'Master essential home strength moves with your adjustable bench and dumbbells.',
+    description:
+      'A three-day beginner plan combining the six essential bench and dumbbell movements. Low-impact sessions to master every pattern with control.',
+    goal: 'Learn technique and build foundational strength with an adjustable bench and dumbbells.',
+    sessionTemplates: [
+      {
+        title: 'Bench push and legs',
+        description:
+          'Incline press, shoulder press and goblet squat to train pressing and legs with support.',
+      },
+      {
+        title: 'Bench pull and arms',
+        description:
+          'Row, preacher curl and triceps extension to balance your back and arms.',
+      },
+      {
+        title: 'Bench full body',
+        description:
+          'Review all six essentials with a bench and dumbbells in one complete, controlled session.',
+      },
+    ],
+  }),
 }
 
 const PHASES_TEXT: Record<PhaseId, PhaseText> = {
@@ -373,6 +421,7 @@ const EQUIPMENT_TEXT: Record<EquipmentId, string> = {
   kettlebell: 'Kettlebell',
   'pushup-board': 'Push-up board',
   'ab-roller': 'Ab roller',
+  bench: 'Adjustable bench',
   barbell: 'Barbell',
   band: 'Resistance band',
 }
@@ -480,6 +529,7 @@ export const en: Dictionary = {
     'equipment.detail.kettlebell': 'Weight with a handle',
     'equipment.detail.pushupBoard': 'Inclined surface',
     'equipment.detail.abRoller': 'Wheel with an axle',
+    'equipment.detail.bench': 'Adjustable backrest',
     'equipment.detail.barbell': 'Barbell with plates',
     'equipment.detail.band': 'Resistance band',
     // MuscleSelector

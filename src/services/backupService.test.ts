@@ -12,7 +12,10 @@ import {
   USER_PROFILE_STORAGE_KEY,
   loadUserProfile,
 } from '../data/userProfile'
-import { EQUIPMENT_STORAGE_KEY } from './equipmentPreferences'
+import {
+  EQUIPMENT_STORAGE_KEY,
+  loadEquipmentSelection,
+} from './equipmentPreferences'
 import { PROGRAM_PROGRESS_STORAGE_KEY } from '../data/programProgress'
 import { WEIGHT_HISTORY_STORAGE_KEY } from '../data/weightHistory'
 import { SAVED_WORKOUTS_STORAGE_KEY } from '../data/savedWorkouts'
@@ -61,7 +64,7 @@ describe('backupService', () => {
     })
 
     localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile))
-    localStorage.setItem(EQUIPMENT_STORAGE_KEY, JSON.stringify(['dumbbell']))
+    localStorage.setItem(EQUIPMENT_STORAGE_KEY, JSON.stringify(['dumbbell', 'bench']))
     localStorage.setItem(
       PROGRAM_PROGRESS_STORAGE_KEY,
       JSON.stringify({
@@ -96,6 +99,7 @@ describe('backupService', () => {
     expect(backup.dexie.sessions).toHaveLength(1)
     expect(backup.dexie.sets[0]!.id).toBe(setId)
     expect(backup.localStorage.restPreference).toBe(45)
+    expect(backup.localStorage.equipment).toEqual(['dumbbell', 'bench'])
 
     const json = serializeBackup(backup)
     expect(parseBackup(json)).toEqual(backup)
@@ -111,6 +115,7 @@ describe('backupService', () => {
     expect(sets).toHaveLength(1)
     expect(sets[0]!.id).toBe(setId)
     expect(loadUserProfile()).toEqual(profile)
+    expect(loadEquipmentSelection()).toEqual(['dumbbell', 'bench'])
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
     expect(localStorage.getItem(WAKE_LOCK_STORAGE_KEY)).toBe('false')
     expect(

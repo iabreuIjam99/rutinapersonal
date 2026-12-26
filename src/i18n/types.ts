@@ -98,6 +98,7 @@ export type MessageKey =
   | 'equipment.detail.kettlebell'
   | 'equipment.detail.pushupBoard'
   | 'equipment.detail.abRoller'
+  | 'equipment.detail.bench'
   | 'equipment.detail.barbell'
   | 'equipment.detail.band'
   // MuscleSelector

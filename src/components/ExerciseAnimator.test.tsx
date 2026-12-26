@@ -4,7 +4,12 @@ import { ExerciseAnimator } from './ExerciseAnimator'
 
 const HINT = 'Peso frente al pecho, rodillas hacia fuera, baja hasta paralelo'
 
-function renderAnimator(exerciseId: 'sentadilla-goblet' | 'calentamiento' = 'sentadilla-goblet') {
+function renderAnimator(
+  exerciseId:
+    | 'sentadilla-goblet'
+    | 'calentamiento'
+    | 'press-inclinado-banco' = 'sentadilla-goblet',
+) {
   return render(<ExerciseAnimator exerciseId={exerciseId} hint={HINT} />)
 }
 
@@ -77,6 +82,50 @@ describe('ExerciseAnimator', () => {
     renderAnimator()
     fireEvent.error(screen.getByTestId('exercise-frame-0'))
     expect(screen.getByTestId('exercise-svg')).toBeInTheDocument()
+  })
+
+  it('un diagrama se muestra completo, en contenedor redondeado, sin pausa ni timers', () => {
+    vi.useFakeTimers()
+    renderAnimator('press-inclinado-banco')
+    const root = screen.getByTestId('exercise-animator')
+    const container = screen.getByRole('img', { name: 'Demostración de la técnica' })
+    const diagram = screen.getByTestId('exercise-diagram')
+
+    expect(root).toHaveAttribute('data-active', '0')
+    expect(container).toHaveClass('rounded-2xl')
+    expect(container).toHaveClass('bg-ink-900')
+    expect(diagram).toHaveAttribute(
+      'src',
+      '/exercises/press-inclinado-banco/diagram.jpg',
+    )
+    expect(diagram).toHaveClass('object-contain')
+    expect(screen.queryByTestId('exercise-frame-0')).not.toBeInTheDocument()
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /pausar|reanudar/i }),
+    ).not.toBeInTheDocument()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('la miniatura del diagrama usa object-contain y no muestra hint ni pausa', () => {
+    render(<ExerciseAnimator exerciseId="press-inclinado-banco" hint={HINT} compact />)
+
+    expect(screen.getByTestId('exercise-diagram')).toHaveClass('object-contain')
+    expect(screen.getByTestId('exercise-diagram')).toHaveAttribute(
+      'src',
+      '/exercises/press-inclinado-banco/diagram.jpg',
+    )
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /pausar|reanudar/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('si un diagrama falla cae al SVG', () => {
+    renderAnimator('press-inclinado-banco')
+    fireEvent.error(screen.getByTestId('exercise-diagram'))
+    expect(screen.getByTestId('exercise-svg')).toBeInTheDocument()
+    expect(screen.queryByTestId('exercise-diagram')).not.toBeInTheDocument()
   })
 
   it('muestra el hint y solo rutas locales', () => {

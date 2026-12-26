@@ -224,6 +224,21 @@ describe('WorkoutBuilder', () => {
     ).toEqual(['dumbbell'])
   })
 
+  it('permite combinar mancuernas con banco ajustable y lo persiste', () => {
+    renderBuilder()
+
+    chooseEquipment('Mancuernas')
+    chooseEquipment('Banco ajustable')
+
+    expect(screen.getByRole('button', { name: 'Banco ajustable' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(
+      JSON.parse(localStorage.getItem(EQUIPMENT_STORAGE_KEY) ?? '[]'),
+    ).toEqual(['dumbbell', 'bench'])
+  })
+
   it('restaura el equipo guardado y persiste cada cambio', () => {
     saveEquipmentSelection(['dumbbell'])
     renderBuilder()

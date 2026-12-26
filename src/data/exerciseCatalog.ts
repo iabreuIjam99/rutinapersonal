@@ -13,6 +13,7 @@ import type {
   EquipmentId,
   ExerciseDefinition,
   ExerciseId,
+  ExerciseMediaKind,
   ExerciseTarget,
   BaseExerciseId,
   ImpactLevel,
@@ -30,6 +31,12 @@ const coreReps: Record<PhaseId, ExerciseTarget> = {
   adaptacion: { kind: 'reps', sets: 2, reps: 10 },
   progresion: { kind: 'reps', sets: 3, reps: 12 },
   intensidad: { kind: 'reps', sets: 3, reps: 15 },
+}
+
+const benchTargets: Record<PhaseId, ExerciseTarget> = {
+  adaptacion: { kind: 'reps', sets: 2, reps: 8 },
+  progresion: { kind: 'reps', sets: 3, reps: 10 },
+  intensidad: { kind: 'reps', sets: 3, reps: 12 },
 }
 
 const baseTargets: Record<BaseExerciseId, Record<PhaseId, ExerciseTarget>> = {
@@ -79,6 +86,8 @@ interface ExerciseInput {
   secondaryMuscles?: readonly MuscleId[]
   equipmentOptions: readonly (readonly EquipmentId[])[]
   datasetId?: string
+  media?: ExerciseMediaKind
+  diagramFile?: string
   targetsByPhase?: Record<PhaseId, ExerciseTarget>
   builderEligible?: boolean
   icon?: ExerciseDefinition['icon']
@@ -88,6 +97,9 @@ function exercise(input: ExerciseInput): ExerciseDefinition {
   const targetsByPhase =
     input.targetsByPhase ??
     (input.primaryMuscle === 'core' ? coreReps : standardReps)
+  const media =
+    input.media ??
+    (input.datasetId ? 'frames' : input.id === 'calentamiento' ? 'svg' : 'diagram')
 
   return {
     id: input.id,
@@ -99,6 +111,10 @@ function exercise(input: ExerciseInput): ExerciseDefinition {
     equipmentOptions: input.equipmentOptions,
     impact: input.impact,
     targetsByPhase,
+    media,
+    ...(media === 'diagram'
+      ? { diagramFile: input.diagramFile ?? 'diagram.jpg' }
+      : {}),
     ...(input.datasetId ? { datasetId: input.datasetId } : {}),
     ...(input.builderEligible === false ? { builderEligible: false } : {}),
   }
@@ -107,6 +123,7 @@ function exercise(input: ExerciseInput): ExerciseDefinition {
 const bodyweight: readonly (readonly EquipmentId[])[] = [['bodyweight']]
 const dumbbell: readonly (readonly EquipmentId[])[] = [['dumbbell']]
 const kettlebell: readonly (readonly EquipmentId[])[] = [['kettlebell']]
+const benchDumbbell: readonly (readonly EquipmentId[])[] = [['bench', 'dumbbell']]
 const band: readonly (readonly EquipmentId[])[] = [['band']]
 
 export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
@@ -539,6 +556,71 @@ export const EXERCISE_CATALOG: readonly ExerciseDefinition[] = [
     equipmentOptions: band,
     datasetId: 'Band_Good_Morning',
     icon: Activity,
+  }),
+
+  exercise({
+    id: 'press-inclinado-banco',
+    impact: 'low',
+    name: 'Press inclinado en banco',
+    hint: 'Ajusta el banco a 30°–45°, apoya la espalda, codos a ~45° y sube sin bloquear los codos.',
+    primaryMuscle: 'chest',
+    secondaryMuscles: ['shoulders', 'triceps'],
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: ArrowDownUp,
+  }),
+  exercise({
+    id: 'remo-una-mano-banco',
+    impact: 'low',
+    name: 'Remo a una mano en banco',
+    hint: 'Apoya mano y rodilla en el banco plano, mantén la espalda recta y lleva la mancuerna hacia la cadera.',
+    primaryMuscle: 'back',
+    secondaryMuscles: ['biceps'],
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: MoveDownRight,
+  }),
+  exercise({
+    id: 'press-hombros-sentado-banco',
+    impact: 'low',
+    name: 'Press de hombros sentado en banco',
+    hint: 'Coloca el respaldo del banco a ~80°–85°, apoya la espalda baja y sube las mancuernas sin chocarlas.',
+    primaryMuscle: 'shoulders',
+    secondaryMuscles: ['triceps'],
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: ArrowDownUp,
+  }),
+  exercise({
+    id: 'curl-predicador-banco',
+    impact: 'low',
+    name: 'Curl predicador en banco',
+    hint: 'Usa el cojín predicador frontal del banco, pega los brazos al soporte y baja controlado sin hiperextender el codo.',
+    primaryMuscle: 'biceps',
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: Dumbbell,
+  }),
+  exercise({
+    id: 'extension-triceps-sentado-banco',
+    impact: 'low',
+    name: 'Extensión de tríceps sentado en banco',
+    hint: 'Siéntate con el respaldo del banco vertical, sujeta una mancuerna con ambas manos bajo el disco superior y extiende los codos apuntando al frente.',
+    primaryMuscle: 'triceps',
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: ArrowDownUp,
+  }),
+  exercise({
+    id: 'sentadilla-banco-copa',
+    impact: 'low',
+    name: 'Sentadilla copa con banco',
+    hint: 'Coloca el banco plano detrás, sujeta la mancuerna al pecho y baja controlado hasta tocar suavemente con los glúteos.',
+    primaryMuscle: 'quadriceps',
+    secondaryMuscles: ['hamstrings-glutes'],
+    equipmentOptions: benchDumbbell,
+    targetsByPhase: benchTargets,
+    icon: Dumbbell,
   }),
 ]
 

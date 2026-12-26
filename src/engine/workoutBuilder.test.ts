@@ -101,6 +101,25 @@ describe('workout builder engine', () => {
     expect(compatible.map(({ id }) => id)).toEqual(['plancha-core'])
   })
 
+  it('requires every item in an equipment option (AND) for bench exercises', () => {
+    const benchCatalog: readonly BuilderExercise[] = [
+      {
+        id: 'press-inclinado-banco',
+        primaryMuscle: 'chest',
+        equipmentOptions: [['bench', 'dumbbell']],
+        impact: 'low',
+      },
+    ]
+
+    expect(
+      filterCompatibleExercises(benchCatalog, ['bench', 'dumbbell'], ['chest']).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(['press-inclinado-banco'])
+    expect(filterCompatibleExercises(benchCatalog, ['bench'], ['chest'])).toEqual([])
+    expect(filterCompatibleExercises(benchCatalog, ['dumbbell'], ['chest'])).toEqual([])
+  })
+
   it('supports barbell as an alternative when an exercise declares it', () => {
     const barbellCatalog: readonly BuilderExercise[] = [
       {
