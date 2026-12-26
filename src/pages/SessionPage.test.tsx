@@ -311,6 +311,7 @@ describe('SessionPage', () => {
   })
 
   test('en inglés el SVG de técnica usa la etiqueta traducida', () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
     renderSessionEnglish(makeContext({ session: buildSession() }))
 
     fireEvent.click(screen.getByRole('button', { name: 'View technique' }))

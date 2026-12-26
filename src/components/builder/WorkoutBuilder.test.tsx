@@ -581,8 +581,9 @@ describe('WorkoutBuilder', () => {
     const dialog = screen.getByRole('dialog', { name: 'Técnica: Sentadilla Goblet' })
     expect(dialog).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('img', { name: 'Demostración de la técnica' }),
+      within(dialog).getByRole('button', { name: 'Reproducir video' }),
     ).toBeInTheDocument()
+    expect(document.querySelector('iframe')).toBeNull()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
 

@@ -352,6 +352,11 @@ export type MessageKey =
   | 'technique.demoShort'
   | 'technique.pause'
   | 'technique.resume'
+  | 'technique.video.play'
+  | 'technique.video.iframeTitle'
+  | 'technique.video.openYouTube'
+  | 'technique.video.offline'
+  | 'technique.video.playbackError'
   // ConfirmDialog
   | 'dialog.confirmDefault'
   | 'dialog.cancelDefault'

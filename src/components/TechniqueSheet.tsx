@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ExerciseId } from '../data/routine'
 import { useI18n } from '../i18n/LocaleProvider'
-import { ExerciseAnimator } from './ExerciseAnimator'
+import { ExerciseVideoPlayer } from './ExerciseVideoPlayer'
 import { BigButton } from './ui/BigButton'
 
 export interface TechniqueSheetProps {
@@ -86,7 +86,12 @@ export function TechniqueSheet({ open, exerciseId, name, hint, onClose }: Techni
       >
         <h2 className="text-lg font-black text-ink-50">{name}</h2>
         <div className="mt-4">
-          <ExerciseAnimator key={exerciseId} exerciseId={exerciseId} hint={hint} />
+          <ExerciseVideoPlayer
+            key={exerciseId}
+            exerciseId={exerciseId}
+            name={name}
+            hint={hint}
+          />
         </div>
         <div className="mt-5">
           <BigButton variant="secondary" size="lg" fullWidth onClick={() => onCloseRef.current()}>

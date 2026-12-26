@@ -424,6 +424,12 @@ export const es: Dictionary = {
     'technique.demoShort': 'Demostración de técnica',
     'technique.pause': 'Pausar',
     'technique.resume': 'Reanudar',
+    'technique.video.play': 'Reproducir video',
+    'technique.video.iframeTitle': 'Video de técnica: {name}',
+    'technique.video.openYouTube': 'Abrir en YouTube',
+    'technique.video.offline': 'Sin conexión. Mostrando la guía local.',
+    'technique.video.playbackError':
+      'No se pudo reproducir el video. Mostrando la guía local.',
     // ConfirmDialog
     'dialog.confirmDefault': 'Abandonar sesión',
     'dialog.cancelDefault': 'Cancelar',

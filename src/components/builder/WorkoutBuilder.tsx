@@ -26,7 +26,7 @@ import {
 } from '../../services/equipmentPreferences'
 import { loadRestSeconds } from '../../services/restPreferences'
 import { addSavedWorkout } from '../../data/savedWorkouts'
-import { ExerciseAnimator } from '../ExerciseAnimator'
+import { ExerciseThumbnail } from '../ExerciseThumbnail'
 import { TechniqueSheet } from '../TechniqueSheet'
 import { BigButton } from '../ui/BigButton'
 import { SaveWorkoutDialog } from './SaveWorkoutDialog'
@@ -486,10 +486,9 @@ export function WorkoutBuilder({
                       onClick={() => setSheetExerciseId(exercise.id)}
                       className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 p-1 transition-colors hover:border-ink-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400 motion-reduce:transition-none"
                     >
-                      <ExerciseAnimator
+                      <ExerciseThumbnail
                         exerciseId={exercise.id}
                         hint={exercise.hint}
-                        compact
                         className="h-full w-full"
                       />
                     </button>

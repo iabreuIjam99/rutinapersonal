@@ -798,6 +798,12 @@ export const en: Dictionary = {
     'technique.demoShort': 'Technique demo',
     'technique.pause': 'Pause',
     'technique.resume': 'Resume',
+    'technique.video.play': 'Play video',
+    'technique.video.iframeTitle': 'Technique video: {name}',
+    'technique.video.openYouTube': 'Open on YouTube',
+    'technique.video.offline': "You're offline. Showing the local guide.",
+    'technique.video.playbackError':
+      'The video could not play. Showing the local guide.',
     // ConfirmDialog
     'dialog.confirmDefault': 'Discard session',
     'dialog.cancelDefault': 'Cancel',
